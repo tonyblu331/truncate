@@ -16,33 +16,35 @@ export function truncateAtOffset(
   text: string,
   options: TruncateOptions & { offset?: number },
 ): TruncateResult {
-  const offset =
-    options.offset !== undefined && options.offset < 0
-      ? toGraphemes(text).length + options.offset
-      : options.offset;
-  return truncateRange(text, {
-    ...options,
-    start: offset,
-    end: offset,
-  });
+  if (options.offset === undefined) return truncateByWidth(text, options);
+  const r = resolveOrEarly(text, options);
+  if ("early" in r) return r.early;
+  const gs = toGraphemes(text);
+  const offset = options.offset < 0 ? gs.length + options.offset : options.offset;
+  return truncateAnchoredRange(text, r.ctx, { ...options, start: offset, end: offset }, gs);
 }
 
 export function truncateAround(
   text: string,
   options: TruncateOptions & { target?: string; context?: number; before?: number; after?: number },
 ): TruncateResult {
+  if (!options.target) return truncateByWidth(text, options);
   const r = resolveOrEarly(text, options);
   if ("early" in r) return r.early;
-  if (!options.target) return truncateByWidth(text, options);
   const graphemes = toGraphemes(text);
   const needle = toGraphemes(options.target);
   const targetIdx = findTargetInGraphemes(graphemes, needle);
   if (targetIdx === -1) return truncateByWidth(text, options);
-  return truncateAnchoredRange(text, r.ctx, {
-    ...options,
-    start: targetIdx,
-    end: targetIdx + needle.length,
-  }, graphemes);
+  return truncateAnchoredRange(
+    text,
+    r.ctx,
+    {
+      ...options,
+      start: targetIdx,
+      end: targetIdx + needle.length,
+    },
+    graphemes,
+  );
 }
 
 function truncateAnchoredRange(

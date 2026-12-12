@@ -23,12 +23,7 @@ export function prepSeg(text: string, font: string, extras?: PretextExtras) {
   return prepareWithSegments(text, font, extras as Parameters<typeof prepareWithSegments>[2]);
 }
 
-export function lineStats(
-  text: string,
-  font: string,
-  maxWidth: number,
-  extras?: PretextExtras,
-) {
+export function lineStats(text: string, font: string, maxWidth: number, extras?: PretextExtras) {
   return measureLineStats(prepSeg(text, font, extras), maxWidth);
 }
 
