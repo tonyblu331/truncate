@@ -1,6 +1,6 @@
 {
   "name": "@tonybonet/truncate",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "DOM-free core, grapheme-safe text truncation for JavaScript and TypeScript.",
   "keywords": [
     "canvas",
