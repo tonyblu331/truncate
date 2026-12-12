@@ -38,19 +38,19 @@ export function truncateAround(
   const needle = toGraphemes(options.target);
   const targetIdx = findTargetInGraphemes(graphemes, needle);
   if (targetIdx === -1) return truncateByWidth(text, options);
-  return truncateRange(text, {
+  return truncateAnchoredRange(text, r.ctx, {
     ...options,
     start: targetIdx,
     end: targetIdx + needle.length,
-  });
+  }, graphemes);
 }
 
 function truncateAnchoredRange(
   text: string,
   ctx: ResolveCtx,
   options: TruncateOptions & { start: number; end: number },
+  graphemes = toGraphemes(text),
 ): TruncateResult {
-  const graphemes = toGraphemes(text);
   const range = resolveAnchoredRange(graphemes.length, options);
   const fullAnchor = anchoredCandidate(
     graphemes,

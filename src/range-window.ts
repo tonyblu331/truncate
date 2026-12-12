@@ -91,19 +91,8 @@ export function distributeContextBudget(
   beforeLimit: number,
   afterLimit: number,
 ): { before: number; after: number } {
-  const preferredBefore = Math.min(beforeLimit, Math.ceil(budget / 2));
-  let before = preferredBefore;
-  let after = Math.min(afterLimit, budget - before);
-  if (before + after < budget) {
-    const beforeRoom = beforeLimit - before;
-    const afterRoom = afterLimit - after;
-    const remaining = budget - before - after;
-    if (afterRoom > 0) after += Math.min(afterRoom, remaining);
-    if (before + after < budget && beforeRoom > 0) {
-      before += Math.min(beforeRoom, budget - before - after);
-    }
-  }
-  return { before, after };
+  const after = Math.min(afterLimit, budget - Math.min(beforeLimit, Math.ceil(budget / 2)));
+  return { before: Math.min(beforeLimit, budget - after), after };
 }
 
 export function resultIfFits(
