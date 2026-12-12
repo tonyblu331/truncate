@@ -23,13 +23,13 @@ export function prepSeg(text: string, font: string, extras?: PretextExtras) {
   return prepareWithSegments(text, font, extras as Parameters<typeof prepareWithSegments>[2]);
 }
 
-export function lineCount(
+export function lineStats(
   text: string,
   font: string,
   maxWidth: number,
   extras?: PretextExtras,
-): number {
-  return text ? measureLineStats(prepSeg(text, font, extras), maxWidth).lineCount : 0;
+) {
+  return measureLineStats(prepSeg(text, font, extras), maxWidth);
 }
 
 export function fitsSingleLine(
@@ -39,7 +39,7 @@ export function fitsSingleLine(
   extras?: PretextExtras,
 ): boolean {
   if (!text) return true;
-  const stats = measureLineStats(prepSeg(text, font, extras), maxWidth);
+  const stats = lineStats(text, font, maxWidth, extras);
   return stats.lineCount <= 1 && stats.maxLineWidth <= maxWidth;
 }
 

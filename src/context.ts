@@ -1,5 +1,5 @@
 import { extractFontSize, parseCssWidth, resolveFont } from "./measurement.js";
-import { extractExtras, fitsSingleLine, lineCount, type PretextExtras } from "./pretext-layout.js";
+import { extractExtras, lineStats, type PretextExtras } from "./pretext-layout.js";
 import type { MeasureOptions, TruncateOptions, TruncateResult } from "./types.js";
 
 export type ResolveCtx = {
@@ -37,8 +37,8 @@ export function resolveOrEarly(
     return {
       early: { text: "", original: text, truncated: true, metrics: { originalLineCount: 0 } },
     };
-  const originalLineCount = lineCount(text, font, maxWidth, extras);
-  if (originalLineCount <= 1 && fitsSingleLine(text, font, maxWidth, extras))
+  const { lineCount: originalLineCount, maxLineWidth } = lineStats(text, font, maxWidth, extras);
+  if (originalLineCount <= 1 && maxLineWidth <= maxWidth)
     return { early: { text, original: text, truncated: false, metrics: { originalLineCount } } };
   return { ctx: { font, maxWidth, ellipsis, extras, originalLineCount } };
 }
