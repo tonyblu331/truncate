@@ -5,7 +5,16 @@ export default defineConfig({
     "*": "vp check --fix",
   },
   pack: {
-    entry: ["src/index.ts", "src/width.ts", "src/lines.ts", "src/range.ts", "src/factory.ts", "src/fit.ts", "src/reveal.ts"],
+    entry: [
+      "src/index.ts",
+      "src/width.ts",
+      "src/lines.ts",
+      "src/range.ts",
+      "src/factory.ts",
+      "src/fit.ts",
+      "src/compat.ts",
+      "src/reveal.ts",
+    ],
     dts: true,
     exports: false,
     format: ["esm"],

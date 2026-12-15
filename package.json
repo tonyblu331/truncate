@@ -64,6 +64,10 @@
     "./reveal": {
       "types": "./dist/reveal.d.mts",
       "import": "./dist/reveal.mjs"
+    },
+    "./compat": {
+      "types": "./dist/compat.d.mts",
+      "import": "./dist/compat.mjs"
     }
   },
   "publishConfig": {

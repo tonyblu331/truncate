@@ -25,3 +25,23 @@ test("targets, grapheme ranges, context caps and negative offsets", () => {
     expect(count(fit(text, width, { keep: "XYZ" }))).toBeLessThanOrEqual(width);
   }
 });
+
+test("a removed marker can make a longer anchor cheaper", () => {
+  const measure = (text: string) => text.length + 3 * (text.split("…").length - 1);
+  const cut = createFit(measure);
+  expect(cut("aXbcdefghi", 6, { keep: "X" })).toBe("aX…");
+  expect(cut("abcdefghXi", 7, { keep: "X" })).toBe("…hXi");
+  expect(cut("aXbcdefghi", 6, { keep: "X", before: 0 })).toBe("…");
+});
+
+test("search skips partial clusters and preserves CRLF", () => {
+  expect(fit("👩‍💻abc👩def", 3, { keep: "👩" })).toBe("…👩…");
+  expect(fit("a\r\nbcd", 3)).toBe("a\r\n…");
+  expect(fit("👩‍💻abc", 2, { keep: "👩" })).toBe("👩‍💻…");
+  expect(fit("abcdef", 2, { keep: [1, 4], marker: "" })).toBe("bd");
+});
+
+test("a joining glyph can shrink the previous candidate", () => {
+  const shaped = createFit((s) => (s === "مرحبا…" ? 4 : count(s)));
+  expect(shaped("مرحبا بالعالم", 4)).toBe("مرحبا…");
+});

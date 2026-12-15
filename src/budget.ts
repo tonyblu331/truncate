@@ -20,20 +20,10 @@ export function resolveAnchoredRange(
   return {
     start: rangeStart,
     end: rangeEnd,
-    required: Math.max(0, rangeEnd - rangeStart),
-    beforeLimit: resolveContextLimit(options.before, options.context, rangeStart),
-    afterLimit: resolveContextLimit(options.after, options.context, length - rangeEnd),
+    required: rangeEnd - rangeStart,
+    beforeLimit: clampInt(options.before ?? options.context, 0, rangeStart, rangeStart),
+    afterLimit: clampInt(options.after ?? options.context, 0, length - rangeEnd, length - rangeEnd),
   };
-}
-
-function resolveContextLimit(
-  sideLimit: number | undefined,
-  sharedLimit: number | undefined,
-  max: number,
-): number {
-  if (sideLimit !== undefined) return clampInt(sideLimit, 0, max, max);
-  if (sharedLimit !== undefined) return clampInt(sharedLimit, 0, max, max);
-  return max;
 }
 
 export function distributeContextBudget(

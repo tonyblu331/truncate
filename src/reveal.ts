@@ -16,30 +16,52 @@ export function reveal(button: HTMLButtonElement, region: HTMLElement) {
   set(!hidden);
   let down: PointerEvent | undefined;
   let swiped = false;
-  button.addEventListener("pointerdown", (e) => {
-    swiped = false;
-    down = undefined;
-    if (!e.isPrimary || e.button !== 0 || e.pointerType === "mouse") return;
-    down = e;
-    button.setPointerCapture(e.pointerId);
-  }, opts);
-  button.addEventListener("pointercancel", () => { down = undefined; }, opts);
-  button.addEventListener("pointerup", (e) => {
-    if (!down || down.pointerId !== e.pointerId) return;
-    const dx = e.clientX - down.clientX;
-    const dy = e.clientY - down.clientY;
-    down = undefined;
-    if (Math.abs(dx) < 32 || Math.abs(dx) <= Math.abs(dy)) return;
-    swiped = true;
-    set(getComputedStyle(button).direction === "rtl" ? dx < 0 : dx > 0);
-  }, opts);
-  button.addEventListener("click", (e) => {
-    if (!swiped || !e.detail) set(region.hidden);
-    swiped = false;
-  }, opts);
-  button.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") set(false);
-  }, opts);
+  button.addEventListener(
+    "pointerdown",
+    (e) => {
+      swiped = false;
+      down = undefined;
+      if (!e.isPrimary || e.button !== 0 || e.pointerType === "mouse") return;
+      down = e;
+      button.setPointerCapture(e.pointerId);
+    },
+    opts,
+  );
+  button.addEventListener(
+    "pointercancel",
+    () => {
+      down = undefined;
+    },
+    opts,
+  );
+  button.addEventListener(
+    "pointerup",
+    (e) => {
+      if (!down || down.pointerId !== e.pointerId) return;
+      const dx = e.clientX - down.clientX;
+      const dy = e.clientY - down.clientY;
+      down = undefined;
+      if (Math.abs(dx) < 32 || Math.abs(dx) <= Math.abs(dy)) return;
+      swiped = true;
+      set(getComputedStyle(button).direction === "rtl" ? dx < 0 : dx > 0);
+    },
+    opts,
+  );
+  button.addEventListener(
+    "click",
+    (e) => {
+      if (!swiped || !e.detail) set(Boolean(region.hidden));
+      swiped = false;
+    },
+    opts,
+  );
+  button.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Escape") set(false);
+    },
+    opts,
+  );
   return () => {
     controller.abort();
     region.hidden = hidden;

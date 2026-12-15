@@ -1,6 +1,8 @@
 let segmenter: Intl.Segmenter | null = null;
 
 export function toGraphemes(text: string): string[] {
+  // CRLF is the only multi-code-unit grapheme in ASCII.
+  if (!/[\u0080-\uffff]|\r\n/.test(text)) return text.split("");
   segmenter ??= new Intl.Segmenter();
   return Array.from(segmenter.segment(text), (s) => s.segment);
 }

@@ -1,6 +1,6 @@
 import { layoutNextLineRange, materializeLineRange } from "@chenglou/pretext";
 import { resolveOrEarly, result } from "./context.js";
-import { fitsSingleLine, narrowGraphemes, prepSeg } from "./pretext-layout.js";
+import { fitsSingleLine, narrowGraphemes } from "./pretext-layout.js";
 import { toGraphemes } from "./text.js";
 import type { TruncateOptions, TruncateResult } from "./types.js";
 
@@ -8,7 +8,7 @@ export function truncateByWidth(text: string, options: TruncateOptions): Truncat
   const r = resolveOrEarly(text, options);
   if ("early" in r) return r.early;
   const { ctx } = r;
-  const pSeg = prepSeg(text, ctx.font, ctx.extras);
+  const pSeg = ctx.prepared;
   const firstRange = layoutNextLineRange(pSeg, { segmentIndex: 0, graphemeIndex: 0 }, ctx.maxWidth);
   if (!firstRange) return result(text, "", ctx, true);
   const firstLine = materializeLineRange(pSeg, firstRange).text;

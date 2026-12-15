@@ -75,6 +75,22 @@ wrapping, whitespace options and range metrics. Measure again after font loads o
 width changes. Canvas and CSS can differ with shaping, tracking and fallback fonts.
 Binary search assumes increasing widths and may leave space with unusual kerning.
 
+### Choosing a single-line entry
+
+| Import                                        | Use case                                                                                                                                          |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createCut` from `@tonybonet/truncate/fit`    | Tree-shake away anchoring for start, middle or end cuts with a custom marker.                                                                     |
+| `createFit` from `@tonybonet/truncate/fit`    | Literal single-line measurements with ranges, offsets and targets.                                                                                |
+| `createFit` from `@tonybonet/truncate/compat` | Preserve the original Pretext results with the same call shape. Pass a CSS font and optional defaults for whiteSpace, letterSpacing or wordBreak. |
+
+Use the existing named functions for metrics and multiline results.
+The two `createFit` functions deliberately differ on whitespace and wrapping.
+The lightweight one treats each space as significant. Normalize tabs and
+line breaks before measuring if the display collapses them. The compatibility
+entry uses the original first-line break for end cuts.
+
+[Cross-browser measurements and commands](benchmarks/RESULTS.md)
+
 ### Optional full-text disclosure
 
 ```html
@@ -94,8 +110,7 @@ and pinch zoom remain available. Keep the original in a separate selectable regi
 
 Build locally, serve the repository root over HTTP and open `benchmarks/fit.html`.
 It compares four modes across nine strings and 87 widths. The timing uses one
-warmup and nine alternating runs of 500 middle cuts at 155px. Overflow is checked
-against Canvas, not DOM layout. The existing function also returns line metrics.
+warmup and nine alternating runs of 500 middle cuts at 155px. The page reports DOM overflow and default Canvas measurements separately. The existing function also returns line metrics.
 
 ## Tree-shake-Friendly Imports
 
