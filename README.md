@@ -51,11 +51,10 @@ Binary search assumes increasing widths and may leave space with unusual kerning
 
 ### Choosing a single-line entry
 
-| Import                                                           | Use case                                                                      |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `createCut` from `@tonybonet/truncate`                           | Tree-shake away anchoring for start, middle or end cuts with a custom marker. |
-| `createFit` from `@tonybonet/truncate`                           | Literal single-line measurements with ranges, offsets and targets.            |
-| [Cross-browser measurements and commands](benchmarks/RESULTS.md) |
+| Import                                 | Use case                                                                      |
+| -------------------------------------- | ----------------------------------------------------------------------------- |
+| `createCut` from `@tonybonet/truncate` | Tree-shake away anchoring for start, middle or end cuts with a custom marker. |
+| `createFit` from `@tonybonet/truncate` | Literal single-line measurements with ranges, offsets and targets.            |
 
 ### Multiline and height
 
