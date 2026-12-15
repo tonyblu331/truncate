@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { truncateAround, truncateRange } from "@tonybonet/truncate";
+import { truncateAround, truncateRange } from "@tonybonet/truncate/compat";
 import WidthControl from "./WidthControl";
 import { Code, Result, Section, Slider, T } from "./ui.tsx";
 import { FONT_MAP, SEARCH_TEXT, TARGET_TEXT, short, wDsp, wVal } from "./playgroundData";

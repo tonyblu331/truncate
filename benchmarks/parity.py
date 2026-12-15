@@ -87,17 +87,19 @@ def run():
                     subprocess.check_output(["git", "show", f"{REF}:{path}"])
                 )
         cut = Path(tmp) / "cut.ts"
-        cut.write_text('export {createCut} from "../src/fit.ts"')
+        cut.write_text('export {createCut} from "../dist/index.mjs"')
         full = Path(tmp) / "full.ts"
-        full.write_text('export {createFit} from "../src/fit.ts"')
+        full.write_text('export {createFit} from "../dist/index.mjs"')
         builds = {
             "pretext": Path("node_modules/@chenglou/pretext/dist/layout.js"),
             "wrap": Path("src/wrap.ts"),
             "base": baseline / "index.ts",
             "old": baseline / "fit.ts",
+            "index":Path("src/compat.ts"),
+            "root":Path("dist/index.mjs"),
             **{
                 key: Path(f"src/{key}.ts")
-                for key in ("fit", "compat", "index", "reveal")
+                for key in ("fit", "compat", "reveal")
             },
         }
         scripts = [bundle(path, name).decode() for name, path in builds.items()]

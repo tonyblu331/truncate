@@ -1,3 +1,4 @@
+export * from "./truncate.js";
 import type { FitOptions } from "./fit.js";
 import type { TruncateOptions } from "./types.js";
 import { truncateAround, truncateAtOffset, truncateRange } from "./range.js";

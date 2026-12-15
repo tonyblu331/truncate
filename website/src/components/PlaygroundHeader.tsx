@@ -1,26 +1,20 @@
 import { BTN_CLS, T } from "./ui.tsx";
 import { INSTALL } from "./playgroundData";
 
-const CAPABILITIES = ["width", "lines", "target", "range", "css units", "graphemes"];
+const CAPABILITIES = ["width", "lines", "target", "range", "height", "graphemes"];
 
-export default function PlaygroundHeader({
-  bundleSize,
-  bundleGzip,
-}: {
-  bundleSize?: string;
-  bundleGzip?: string;
-}) {
+export default function PlaygroundHeader() {
   return (
-    <header className="pt-20 pb-10 mb-16 ring-0 ring-b-base/15 ring-b-1">
+    <header className="pt-12 pb-5 mb-6 ring-0 ring-b-base/15 ring-b-1">
       <T role="dim" size="s" mono className="block mb-3 uppercase tracking-wider">
-        DOM-free core text fitting engine
+        Zero runtime dependencies
       </T>
       <T as="h1" size="l" className="mb-2 leading-heading text-balance">
         Truncate
       </T>
       <T role="secondary" size="m" as="p" className="leading-body mb-5 max-w-80">
-        Keep the important text visible. Fit copy by width, lines, target strings, explicit ranges,
-        and CSS-like units without layout reads.
+        Keep a filename, a search match or a paragraph in view. Fit by width, line count or height
+        without reading the DOM.
       </T>
       <div className="flex flex-wrap gap-2 mb-6">
         {CAPABILITIES.map((capability) => (
@@ -33,6 +27,7 @@ export default function PlaygroundHeader({
         ))}
       </div>
 
+      <p className="text-s mb-3">Preview of the next release. The npm 0.4 API is under Pretext.</p>
       <div className="flex flex-wrap items-center gap-2 mb-4">
         {INSTALL.map(({ label, cmd }) => (
           <button
@@ -50,7 +45,7 @@ export default function PlaygroundHeader({
       </div>
       <div className="flex flex-wrap gap-2">
         <T role="dim" size="s" mono>
-          {bundleSize} {bundleGzip ? `(${bundleGzip} gzip)` : ""}
+          createFit · 986 B gzip
         </T>
         <T role="dim" size="s" mono className="text-base/15">
           /

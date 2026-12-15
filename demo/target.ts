@@ -16,7 +16,7 @@ class OffscreenCanvasPolyfill {
 }
 globalThis.OffscreenCanvas = OffscreenCanvasPolyfill as unknown as typeof OffscreenCanvas;
 
-import { truncateByWidth, truncateAround } from "../src/index.ts";
+import { truncateByWidth, truncateAround } from "../src/compat.ts";
 
 const FONT = "16px sans-serif";
 const W = 100;

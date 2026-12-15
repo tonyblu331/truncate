@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import type { DOMCompatibleElement } from "../src/index.ts";
+import type { DOMCompatibleElement } from "../src/compat.ts";
 import { createTruncator, measureHeight, mockElement, FONT, LONG, PARA } from "./helpers.ts";
 
 // ── Group 1: Basic Inference (10) ─────────────────────────────

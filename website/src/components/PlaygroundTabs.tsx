@@ -1,11 +1,5 @@
-export type PlaygroundTab = "demos" | "api";
-
-function tabClass(active: boolean): string {
-  return `cursor-pointer uppercase tracking-wider pb-1 mb-[-1px] border-b-2 ${
-    active ? "text-base border-base" : "text-base/45 hover:text-base border-transparent"
-  }`;
-}
-
+const labels = { demos: "Demos", api: "API docs", compat: "Pretext" };
+export type PlaygroundTab = keyof typeof labels;
 export default function PlaygroundTabs({
   value,
   onChange,
@@ -14,25 +8,22 @@ export default function PlaygroundTabs({
   onChange: (tab: PlaygroundTab) => void;
 }) {
   return (
-    <div className="flex gap-6 mb-16 font-mono text-s border-b border-base/15" role="tablist">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={value === "demos"}
-        onClick={() => onChange("demos")}
-        className={tabClass(value === "demos")}
-      >
-        Demos
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={value === "api"}
-        onClick={() => onChange("api")}
-        className={tabClass(value === "api")}
-      >
-        API Docs
-      </button>
+    <div
+      className="flex flex-wrap gap-x-5 gap-y-2 mb-10 font-mono text-s border-b border-base/15"
+      role="group"
+      aria-label="Playground views"
+    >
+      {(Object.keys(labels) as PlaygroundTab[]).map((tab) => (
+        <button
+          key={tab}
+          type="button"
+          aria-pressed={tab === value}
+          onClick={() => onChange(tab)}
+          className={`cursor-pointer uppercase tracking-wider pb-1 mb-[-1px] border-b-2 ${tab === value ? "text-base border-base" : "text-base/60 hover:text-base border-transparent"}`}
+        >
+          {labels[tab]}
+        </button>
+      ))}
     </div>
   );
 }

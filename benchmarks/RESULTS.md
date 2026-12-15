@@ -67,11 +67,11 @@ and a named consumer import against a strict budget of 1,000 bytes.
 | Wrap with height and clamp                |      1,943 |
 | Reveal                                    |        561 |
 | Pretext 0.0.7, all exports                |     15,396 |
-| Compatibility with Pretext                |     16,703 |
+| Complete root entry                       |      2,574 |
+| Complete /compat with Pretext             |     19,199 |
 
 The standalone Pretext module has broader functionality. These numbers are
-bundle costs, not package installation sizes. The root package retains Pretext
-for its established exports. The browser runtime is TypeScript compiled to JS.
+bundle costs, not package installation sizes. The root has zero runtime dependencies. Only `/compat` imports the optional Pretext peer. The browser runtime is TypeScript compiled to JS.
 The library build and checks use Rolldown, Oxc, and tsrs. The separate Astro
 website still brings its own build dependencies into the workspace lockfile.
 
@@ -157,6 +157,7 @@ pnpm build
 pnpm check
 pnpm test
 pnpm test:types:no-dom
+pnpm test:package
 python -m playwright install chromium firefox webkit
 pnpm bench
 ```

@@ -1,5 +1,5 @@
-import { createFit, createCut, type GraphemeRange, type FitOptions } from "../dist/fit.mjs";
-import { createWrap, type WrappedText } from "../dist/wrap.mjs";
+import { createFit, createCut, type GraphemeRange, type FitOptions } from "../dist/index.mjs";
+import { createWrap, type WrappedText } from "../dist/index.mjs";
 const fit = createFit("16px Arial");
 const range = [2, 5] as const satisfies GraphemeRange;
 const options = { keep: range, before: 4 } satisfies FitOptions;

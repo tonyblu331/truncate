@@ -5,7 +5,7 @@
 Use it when you want to bind once, infer defaults from the element, and then call truncation methods without passing `(element)`, `(text)`, or `font` every time. The bound API reads typography internally; callers usually only pass content options such as `maxLines`, `ellipsis`, or an operation-specific `maxWidth`.
 
 ```ts
-import { createTruncator, type DOMCompatibleElement } from "@tonybonet/truncate";
+import { createTruncator, type DOMCompatibleElement } from "@tonybonet/truncate/compat";
 
 const title = document.querySelector("[data-truncate]")!;
 const t = createTruncator(title);

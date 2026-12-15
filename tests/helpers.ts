@@ -1,5 +1,5 @@
-import * as packageApi from "@tonybonet/truncate";
-import type { DOMCompatibleElement, DOMCompatibleStyle } from "../src/index.ts";
+import * as packageApi from "@tonybonet/truncate/compat";
+import type { DOMCompatibleElement, DOMCompatibleStyle } from "../src/compat.ts";
 export { packageApi };
 export {
   createTruncator,
@@ -12,7 +12,7 @@ export {
   truncateMiddle,
   truncateRange,
   truncateStart,
-} from "../src/index.ts";
+} from "../src/compat.ts";
 
 export const TEXT = [
   "First line of the text",

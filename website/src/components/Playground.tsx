@@ -1,29 +1,25 @@
-import { useState } from "react";
-import ApiDocs from "./ApiDocs";
-import PlaygroundDemos from "./PlaygroundDemos";
+import { lazy, Suspense, useState } from "react";
+import CoreDemos, { CoreDocs } from "./CoreDemos";
 import PlaygroundHeader from "./PlaygroundHeader";
 import PlaygroundTabs, { type PlaygroundTab } from "./PlaygroundTabs";
 import { useFontsReady } from "./hooks";
 
-export default function Playground({
-  bundleSize,
-  bundleGzip,
-}: {
-  bundleSize?: string;
-  bundleGzip?: string;
-}) {
+const Compatibility = lazy(() => import("./PlaygroundDemos"));
+
+export default function Playground() {
   const fontsReady = useFontsReady();
   const [tab, setTab] = useState<PlaygroundTab>("demos");
-
-  if (!fontsReady) return null;
-
   return (
     <div>
-      <PlaygroundHeader bundleSize={bundleSize} bundleGzip={bundleGzip} />
+      <PlaygroundHeader />
       <PlaygroundTabs value={tab} onChange={setTab} />
-      <div key={tab} className="tab-panel">
-        {tab === "demos" ? <PlaygroundDemos /> : <ApiDocs />}
-      </div>
+      <div hidden={tab !== "demos"}>{fontsReady && <CoreDemos />}</div>
+      {tab === "api" && <CoreDocs />}
+      {tab === "compat" && fontsReady && (
+        <Suspense fallback={<p>Loading Pretext…</p>}>
+          <Compatibility />
+        </Suspense>
+      )}
     </div>
   );
 }

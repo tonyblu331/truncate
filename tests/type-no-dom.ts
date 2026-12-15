@@ -1,4 +1,4 @@
-import { truncate, type DOMCompatibleElement } from "../dist/index.mjs";
+import { truncate, type DOMCompatibleElement } from "../dist/compat.mjs";
 
 truncate("short text", { font: "16px sans-serif", maxWidth: 300 });
 

@@ -196,6 +196,7 @@ function SectionHeading({ children }: { children: ReactNode }) {
 
 export default function ApiDocs() {
   const allMd = [
+    "Pretext compatibility API · Install @chenglou/pretext@^0.0.7 and import from @tonybonet/truncate/compat.",
     ...recipeDocs.map(recipeMd),
     ...functionDocs.map(functionMd),
     ...typeDocs.map(typeMd),
@@ -219,7 +220,7 @@ export default function ApiDocs() {
           />
         </div>
         <T as="p" size="m" role="dim" className="leading-body">
-          Practical recipes plus complete signatures, options, and examples for every export.
+          Recipes and signatures for the optional /compat entry.
         </T>
       </div>
 
