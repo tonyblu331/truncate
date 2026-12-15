@@ -46,6 +46,57 @@ yarn add @tonybonet/truncate
 
 Runtime measurement uses Canvas2D: browser canvas, `OffscreenCanvas`, or a Node canvas polyfill.
 
+## Experimental single-line fit
+
+Use CSS ellipsis for visual clipping at the end of a label. Use `fit` when you need
+a string, a middle cut, or a visible search match. Bind once per font.
+
+```ts
+import { createFit } from "@tonybonet/truncate/fit";
+
+const fit = createFit("16px Arial");
+fit("production-archive-123-export-final.psd", 155, { cut: "middle" });
+fit("production-archive-123-export-final.psd", 155, { keep: "123" });
+fit("production-archive-123-export-final.psd", 155, { keep: [19, 22] });
+```
+
+Width is in pixels. Choose `cut` (end by default, start or middle) or `keep`
+(first exact match, offset from either end, or a half-open grapheme range).
+Negative offsets count from the end. A missing match uses an end cut.
+Use `marker` for a custom ellipsis and `before`, `after` or `context` to cap context.
+If the marked match is too wide it can itself be cut. A marker that cannot fit yields
+an empty string when truncation is needed. Supply a width callback instead of
+a font for custom shaping or server environments without Canvas.
+
+This entry measures literal single-line strings, including spaces. It can cut
+inside words. It returns only a string and imports no Pretext code. Pretext remains
+an installed dependency for existing APIs. Use those for line counts, height,
+wrapping, whitespace options and range metrics. Measure again after font loads or
+width changes. Canvas and CSS can differ with shaping, tracking and fallback fonts.
+Binary search assumes increasing widths and may leave space with unusual kerning.
+
+### Optional full-text disclosure
+
+```html
+<button type="button" id="details">Full filename</button>
+<div hidden id="original">production-archive-123-export-final.psd</div>
+```
+
+```js
+import { reveal } from "@tonybonet/truncate/reveal";
+const dispose = reveal(document.querySelector("#details"), document.querySelector("#original"));
+// Call dispose() on unmount.
+```
+
+Tap, click, Enter or Space toggles the region. Escape closes it. Swipe on the
+button toward the reading direction to open and back to close. Vertical panning
+and pinch zoom remain available. Keep the original in a separate selectable region.
+
+Build locally, serve the repository root over HTTP and open `benchmarks/fit.html`.
+It compares four modes across nine strings and 87 widths. The timing uses one
+warmup and nine alternating runs of 500 middle cuts at 155px. Overflow is checked
+against Canvas, not DOM layout. The existing function also returns line metrics.
+
 ## Tree-shake-Friendly Imports
 
 The root entry exports the full API. For tighter application bundles, import the smaller subpath that matches the job:

@@ -56,7 +56,15 @@
       "types": "./dist/factory.d.mts",
       "import": "./dist/factory.mjs"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./fit": {
+      "types": "./dist/fit.d.mts",
+      "import": "./dist/fit.mjs"
+    },
+    "./reveal": {
+      "types": "./dist/reveal.d.mts",
+      "import": "./dist/reveal.mjs"
+    }
   },
   "publishConfig": {
     "access": "public",
