@@ -5,7 +5,7 @@ export default defineConfig({
     "*": "vp check --fix",
   },
   pack: {
-    entry: ["src/index.ts", "src/fit.ts", "src/wrap.ts", "src/compat.ts", "src/reveal.ts"],
+    entry: ["src/index.ts", "src/fit.ts", "src/wrap.ts", "src/reveal.ts"],
     dts: true,
     exports: false,
     format: ["esm"],
@@ -18,7 +18,4 @@ export default defineConfig({
     },
   },
   fmt: {},
-  test: {
-    setupFiles: ["./tests/setup.ts"],
-  },
 });

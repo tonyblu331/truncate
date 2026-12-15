@@ -1,6 +1,7 @@
 packages:
   - "website"
+  - "benchmarks"
 allowBuilds:
-  canvas: true
+  canvas: set this to true or false
   esbuild: false
   sharp: true

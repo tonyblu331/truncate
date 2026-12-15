@@ -192,16 +192,6 @@ createCut("16px Arial")("production-file.psd", 90, { cut: "middle" })`}
           }
         />
       </Section>
-      <Section
-        id="migration"
-        title="Upgrading from 0.4"
-        desc="The original named functions and the old width, lines, range and factory entry points move to /compat. Open the Pretext tab for their examples and API reference."
-      >
-        <Code code={"npm install @chenglou/pretext@^0.0.7"} />
-        <Code
-          code={'import { truncateByLines, truncateAround } from "@tonybonet/truncate/compat"'}
-        />
-      </Section>
     </>
   );
 }

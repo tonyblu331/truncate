@@ -8,5 +8,5 @@
     "noEmit": true,
     "skipLibCheck": false
   },
-  "files": ["./type-no-dom.ts", "./type-fit.ts"]
+  "files": ["./type-fit.ts"]
 }

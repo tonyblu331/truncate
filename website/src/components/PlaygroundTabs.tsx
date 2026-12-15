@@ -1,4 +1,4 @@
-const labels = { demos: "Demos", api: "API docs", compat: "Pretext" };
+const labels = { demos: "Demos", api: "API docs" };
 export type PlaygroundTab = keyof typeof labels;
 export default function PlaygroundTabs({
   value,

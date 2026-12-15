@@ -1,0 +1,7 @@
+{
+  "name": "truncate-benchmarks",
+  "private": true,
+  "devDependencies": {
+    "@chenglou/pretext": "0.0.7"
+  }
+}

@@ -27,7 +27,9 @@ export default function PlaygroundHeader() {
         ))}
       </div>
 
-      <p className="text-s mb-3">Preview of the next release. The npm 0.4 API is under Pretext.</p>
+      <p className="text-s mb-3">
+        Preview of the next release. These imports require a build from master until publication.
+      </p>
       <div className="flex flex-wrap items-center gap-2 mb-4">
         {INSTALL.map(({ label, cmd }) => (
           <button
