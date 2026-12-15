@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createTruncator } from "@tonybonet/truncate";
+import { createTruncator } from "@tonybonet/truncate/compat";
 import WidthControl from "./WidthControl";
 import { Code, Result, Section, Slider, T, ToggleGroup } from "./ui.tsx";
 import { FONT_MAP, LONG, SELECTORS, SELS, short, wDsp, wVal } from "./playgroundData";

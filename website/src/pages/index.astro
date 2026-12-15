@@ -1,24 +1,14 @@
 ---
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { gzipSync } from 'node:zlib'
 import '../assets/app.css'
 import Playground from '../components/Playground'
 import { FloatingActions } from '../components/FloatingActions'
 
-const bundlePath = [join(process.cwd(), 'dist/index.mjs'), join(process.cwd(), '../dist/index.mjs')].find(existsSync)
-if (!bundlePath) {
-  throw new Error('Expected dist/index.mjs. Run the package build before building the website.')
-}
-const buf = readFileSync(bundlePath)
-const rawKb = (buf.length / 1024).toFixed(1)
-const gzipKb = (gzipSync(buf).length / 1024).toFixed(1)
 const siteUrl = 'https://tonyblu331.github.io/truncate/'
 const repoUrl = 'https://github.com/tonyblu331/truncate'
 const npmUrl = 'https://www.npmjs.com/package/@tonybonet/truncate'
 const title = 'truncate: DOM-free core text truncation for JavaScript'
 const description =
-  'A grapheme-safe JavaScript text truncation library for width, line count, middle ellipsis, search targets, explicit ranges, and optional element binding.'
+  'Zero-dependency text fitting and multiline height measurement with optional Pretext support.'
 const bannerUrl = 'https://raw.githubusercontent.com/tonyblu331/truncate/master/assets/truncate-cover.jpg'
 const structuredData = {
   '@context': 'https://schema.org',
@@ -70,10 +60,11 @@ const structuredData = {
   <body class="bg-surface text-base leading-body antialiased">
     <div class="content-grid min-h-screen">
       <main>
-        <Playground client:only="react" bundleSize={`${rawKb} kB`} bundleGzip={`${gzipKb} kB`} />
+        <Playground client:only="react" />
       </main>
     </div>
 
     <FloatingActions client:only="react" />
   </body>
 </html>
+

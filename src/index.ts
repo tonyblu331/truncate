@@ -1,1 +1,2 @@
-export * from "./truncate.js";
+export * from "./fit.js";
+export * from "./wrap.js";

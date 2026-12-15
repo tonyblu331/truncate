@@ -259,7 +259,7 @@ elementTruncator.truncateMiddle({ maxWidth: "40ch" })`,
       "Detects a Canvas font shorthand from `document.body`. Use explicit fonts for SSR or workers.",
     signature: "detectFont(): string",
     returns: "string",
-    example: `import { detectFont } from "@tonybonet/truncate"\ndetectFont()`,
+    example: `import { detectFont } from "@tonybonet/truncate/compat"\ndetectFont()`,
   },
   {
     id: "fn-register",
