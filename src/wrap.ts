@@ -1,8 +1,10 @@
-import { boundaries, measurer, type Measure } from "./metrics.js";
+import { ua, chrome, boundaries, measurer, type Measure } from "./metrics.js";
 
 export interface WrapOptions {
   /** Fixed line box height in CSS pixels. */
   lineHeight: number;
+  /** Match CSS text-spacing-trim. Use space-all for literal, preformatted lines. */
+  textSpacingTrim?: "normal" | "space-all";
   /** Both modes collapse spaces. Pre-line preserves explicit breaks. */
   whiteSpace?: "normal" | "pre-line";
 }
@@ -34,120 +36,131 @@ export interface Wrap {
   clear(): void;
 }
 
-type Run = { text: string; gap: boolean; width: number; hyphen: number; offsets?: number[] };
+type Run = { text: string; gap?: number; width: number; edge: number; offsets?: number[] };
+
 let words: Intl.Segmenter | undefined;
-const gecko = /Firefox\//.test(globalThis.navigator?.userAgent);
+
+const gecko = /Firefox/.test(ua!);
 
 // Keep punctuation with its neighbor. Only consult a dictionary for scripts
 // where spaces alone do not provide enough opportunities.
 function pieces(word: string): string[] {
-  if (/[\u0e00-\u0eff\u1780-\u17ff]/u.test(word)) {
+  if (!/[^a-z0-9.]/i.test(word)) return [word];
+  if (/[\u0e00-\u0eff\u1780-\u17ff]/.test(word)) {
     words ??= new Intl.Segmenter(undefined, { granularity: "word" });
     return Array.from(words.segment(word), (part) => part.segment);
   }
-  if (
-    !/[\u2e80-\u9fff\uac00-\ud7af\u{20000}-\u{323af}\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(
-      word,
-    )
-  )
-    // Gecko allows additional breaks after path separators and keeps -42 together.
+  if (!/[\u2e80-\u9fff\uac00-\ud7af\u{20000}-\u{323af}\p{ExtPict}\p{RI}]/u.test(word))
     return word.split(
-      gecko
-        ? /(?<=[-\u2010])(?![0-9])|(?<=[?/])(?![/0-9])|(?<=\u00ad)|\u200b/u
-        : /(?<=[-\u2010?\u00ad])|\u200b/u,
+      gecko ? /(?<=[-‐])(?!\d)|(?<=[?/])(?![/\d])|(?<=\u00ad)|\u200b/u : /(?<=[-‐?\u00ad])|\u200b/u,
     );
-  const edges = boundaries(word)!;
   const result: string[] = [];
+  const edges = boundaries(word)!;
   let start = 0;
   for (let i = 1; i < edges.length - 1; i++) {
     const at = edges[i]!;
-    const prev = word.slice(edges[i - 1], at),
-      next = word.slice(at, edges[i + 1]);
-    if (/^[（「『【(]$/u.test(prev) || /^[）」。、，！？』】.,:;!?)]$/u.test(next)) continue;
-    if (/^[.,]$/.test(prev) && /^[0-9]$/.test(next)) continue;
-    if (/^[a-z0-9]$/i.test(prev) && /^[a-z0-9]$/i.test(next)) continue;
-    result.push(word.slice(start, at));
-    start = at;
+    if (
+      !/[（「『【(].|.[）」。、，！？』】.,:;!?)]|[.,]\d|[a-z\d]{2}/i.test(
+        word.slice(at - 1, at + 1),
+      )
+    ) {
+      result.push(word.slice(start, at));
+      start = at;
+    }
   }
   result.push(word.slice(start));
   return result;
 }
 
-function checked(value: number) {
-  if (!(value >= 0 && Number.isFinite(value)))
-    throw new RangeError("Expected a finite nonnegative dimension");
+function checked(value: number, positive = false) {
+  if (!Number.isFinite(value) || value < 0 || (positive && !value))
+    throw RangeError("Invalid dimension");
   return value;
 }
 
 /** Bind a measurement source, then prepare once for repeated width changes. */
 export function createWrap(
   font: string | Measure,
-  { lineHeight, whiteSpace = "normal" }: WrapOptions,
+  { lineHeight, whiteSpace, textSpacingTrim }: WrapOptions,
 ): Wrap {
-  if (!checked(lineHeight)) throw new RangeError("lineHeight must be positive");
-  const measure = measurer(font);
-  // WebKit can report 16.00003px for a 16px advance. Round comparisons
-  // to layout precision, leaving custom measurement functions untouched.
-  const slack =
-    typeof font === "string" &&
-    /AppleWebKit/.test(globalThis.navigator?.userAgent) &&
-    !/Chrom/.test(globalThis.navigator?.userAgent)
-      ? 1 / 128
-      : 0;
+  checked(lineHeight, true);
+  const read = measurer(font);
+  const canvas = typeof font === "string";
+  const blink = canvas && chrome;
+  // Layout rounds subpixel advances. Keep caller-supplied measures exact.
+  const slack = canvas ? (gecko ? 1e-4 : 1 / 64) : 0;
+  const trim = blink && textSpacingTrim !== "space-all";
+  // Separate adjacent punctuation during measurement only. This keeps
+  // Canvas from compressing the pair when the CSS uses full advances.
+  const measure =
+    blink && !trim
+      ? (text: string) => read(text.replace(/([）】」』，。、])(?=[）】」』，。、])/g, "$1\u200b"))
+      : read;
   const widths = new Map<string, number>();
   function widthOf(text: string) {
     if (text.length > 128) return measure(text);
-    const hit = widths.get(text);
-    if (hit !== undefined) return hit;
-    const width = measure(text);
-    if (widths.size === 512) widths.clear();
-    widths.set(text, width);
-    return width;
+    let w = widths.get(text);
+    if (w == null) {
+      if (widths.size === 512) widths.clear();
+      widths.set(text, (w = measure(text)));
+    }
+    return w;
   }
 
   function prepare(source: string): Paragraph {
     const space = widthOf(" ");
-    const hardBreaks = whiteSpace === "pre-line" && /[\r\n\f]/.test(source);
-    const normalized =
-      whiteSpace === "normal"
-        ? source.replace(/[ \t\r\n\f]+/g, " ")
-        : source.replace(/\r\n?|\f/g, "\n").replace(/\n$/, "");
+    const pre = whiteSpace === "pre-line" && /[\r\n\f]/.test(source);
+    const blocks = pre ? source.split(/\r\n?|[\n\f]/) : [source];
+    if (blocks.length > 1 && !blocks.at(-1)) blocks.pop();
     const paragraphs: Run[][] = [];
-    for (const raw of normalized.split("\n")) {
+    for (const raw of blocks) {
       const runs: Run[] = [];
-      for (const word of raw.split(/[ \t]+/)) {
+      for (const word of raw.split(/[ \t\r\n\f]+/)) {
         if (!word) continue;
-        let gap = runs.length > 0;
+        let prev: Run | undefined = runs[runs.length - 1];
         for (const text of pieces(word)) {
           if (!text) continue;
           const soft = text.endsWith("\u00ad") && !word.endsWith("\u00ad");
           const value = soft ? text.slice(0, -1) : text;
-          runs.push({ text: value, gap, width: widthOf(value), hyphen: soft ? widthOf("-") : 0 });
-          gap = false;
+          const width = widthOf(value);
+          // At a soft break Blink can hang part of a closing bracket.
+          // Repeating it reveals the font's compressed advance in context.
+          const end = trim && /[）】」』]$/.test(value) && value.slice(-1);
+          const edge = soft
+            ? widthOf("-")
+            : end
+              ? Math.min(0, widthOf(value + end) - width - widthOf(end))
+              : 0;
+          // Space kerning must be discarded if this starts a fresh line.
+          const gap =
+            prev &&
+            (canvas && !gecko && (/[A-Z]$/.test(prev.text) || (blink && /^[A-Z]/.test(value)))
+              ? widthOf(prev.text + " " + value) - prev.width - width
+              : space);
+          runs.push({ text: value, gap, width, edge });
+          prev = undefined;
         }
       }
-      if (runs.length || hardBreaks) paragraphs.push(runs);
+      if (runs.length || pre) paragraphs.push(runs);
     }
 
     // Reuse the last count only while every width decision stays identical.
     // A successful probe is an inclusive lower bound, a failure an exclusive
     // upper bound. This also covers non-monotone advances in long tokens.
-    let lower = 0,
-      upper = 0,
-      previousCount = 0;
-    // Keep a small ring only for paragraphs that see repeated reflows.
-    // Three numbers per interval, bounded independently of text length.
-    let history: number[] | undefined;
+    // 17 bounded triples of lower bound, upper bound and line count.
+    const history: number[] = [];
     let cursor = 0;
-    // The count-only path allocates no output strings for ordinary words.
+    // Avoid entering the builder and creating its closures on height hits.
+    // Check the upper bound first to skip expired intervals during growth.
     function flow(width: number, lines?: string[], cap = 0) {
       if (!checked(width)) return 0;
       width += slack;
-      if (!lines && width >= lower && width < upper) return previousCount;
-      if (!lines && history) {
+      if (!lines)
         for (let i = 0; i < history.length; i += 3)
-          if (width >= history[i]! && width < history[i + 1]!) return history[i + 2]!;
-      }
+          if (width < history[i + 1]! && width >= history[i]!) return history[i + 2]!;
+      return build(width, lines, cap);
+    }
+    function build(width: number, lines: string[] | undefined, cap: number) {
       let minimum = 0,
         maximum = Infinity;
       function fits(advance: number) {
@@ -159,49 +172,45 @@ export function createWrap(
         return false;
       }
       let count = 0;
+      function emit(line: string) {
+        if (count++ < cap) lines!.push(line);
+      }
       for (const runs of paragraphs) {
-        let used = 0,
+        let used = -1,
           line = "",
-          occupied = false,
-          previousHyphen = 0;
+          previousEdge = 0;
         for (const run of runs) {
-          const gap = run.gap && occupied ? space : 0;
-          // A discretionary hyphen costs space only at a line break.
-          if (occupied && !fits(used + gap + run.width + run.hyphen)) {
-            if (previousHyphen && used + previousHyphen <= width) line += "-";
-            if (lines && count < cap) lines.push(line);
-            count++;
+          const { text, width: advance, gap, edge } = run;
+          // A soft hyphen adds width. A closing bracket can reclaim it.
+          if (used >= 0 && !fits(used + (gap ?? 0) + advance + edge)) {
+            emit(previousEdge > 0 && used + previousEdge <= width ? line + "-" : line);
             line = "";
-            used = 0;
-            occupied = false;
+            used = -1;
           }
-          if (fits(run.width)) {
-            if (lines && count < cap) line += (occupied && run.gap ? " " : "") + run.text;
-            used += run.width + (occupied ? gap : 0);
+          if (fits(advance)) {
+            if (count < cap) line += (used >= 0 && gap != null ? " " : "") + text;
+            used = advance + (used >= 0 ? used + (gap ?? 0) : 0);
           } else {
             // Oversized tokens need a grapheme break. Exponential bracketing
             // avoids probing half a long URL for every narrow line.
-            const offsets = (run.offsets ??= boundaries(run.text) ?? []);
-            const n = offsets.length ? offsets.length - 1 : run.text.length;
+            const offsets = (run.offsets ??= boundaries(text) ?? []);
+            const n = offsets.length ? offsets.length - 1 : text.length;
             let start = 0;
             while (start < n) {
               const slice = (end: number) =>
-                run.text.slice(offsets[start] ?? start, offsets[end] ?? end);
+                text.slice(offsets[start] ?? start, offsets[end] ?? end);
               let end = start + 1,
-                high = Math.min(n, end + 1);
-              while (high < n && fits(widthOf(slice(high)))) {
-                end = high;
-                high = Math.min(n, start + 2 * (end - start));
-              }
-              while (end < high) {
-                const mid = Math.ceil((end + high) / 2);
-                if (fits(widthOf(slice(mid)))) end = mid;
-                else high = mid - 1;
+                step = 1;
+              // Double until the first miss, then halve until the gap is closed.
+              let growing = true;
+              while (step) {
+                if (end + step <= n && fits(widthOf(slice(end + step)))) end += step;
+                else growing = false;
+                step = growing ? step * 2 : step >>> 1;
               }
               const part = slice(end);
               if (end < n) {
-                if (lines && count < cap) lines.push(part);
-                count++;
+                emit(part);
               } else {
                 line = part;
                 used = widthOf(part);
@@ -209,37 +218,34 @@ export function createWrap(
               start = end;
             }
           }
-          previousHyphen = run.hyphen;
-          occupied = true;
+          previousEdge = edge;
         }
-        if (lines && count < cap) lines.push(line);
-        count++;
+        emit(line);
       }
-      if (!lines && upper > 0) {
-        history ??= [];
-        history[cursor] = lower;
-        history[cursor + 1] = upper;
-        history[cursor + 2] = previousCount;
-        cursor = (cursor + 3) % 48;
+      if (!lines) {
+        history[cursor] = minimum;
+        history[cursor + 1] = maximum;
+        history[cursor + 2] = count;
+        cursor = (cursor + 3) % 51;
       }
-      lower = minimum;
-      upper = maximum;
-      previousCount = count;
       return count;
     }
 
-    function layout(width: number, limit: WrapLimit = {}): WrappedText {
-      const cap =
-        limit.maxHeight !== undefined
-          ? Math.floor(checked(limit.maxHeight) / lineHeight)
-          : limit.maxLines === undefined
+    function layout(
+      width: number,
+      { maxHeight, maxLines, marker = "…" }: WrapLimit = {},
+    ): WrappedText {
+      const cap = Math.floor(
+        maxHeight != null
+          ? checked(maxHeight) / lineHeight
+          : maxLines == null
             ? Infinity
-            : Math.floor(checked(limit.maxLines));
+            : checked(maxLines),
+      );
       const lines: string[] = [];
       const fullLineCount = flow(width, lines, cap);
       const truncated = fullLineCount > lines.length || (!width && !!source);
       if (truncated && lines.length) {
-        const marker = limit.marker ?? "…";
         const last = lines.length - 1,
           text = lines[last]!;
         const offsets = boundaries(text);

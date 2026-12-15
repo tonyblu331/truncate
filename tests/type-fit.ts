@@ -17,3 +17,6 @@ fit("abc", 30, { keep: [1] });
 p.layout(20, { maxLines: 1, maxHeight: 10 });
 // @ts-expect-error The minimal entry excludes search.
 createCut("16px Arial")("abc", 20, { keep: "a" });
+createWrap("16px Arial", { lineHeight: 20, textSpacingTrim: "space-all" });
+// @ts-expect-error Only the two supported CSS modes may be requested.
+createWrap("16px Arial", { lineHeight: 20, textSpacingTrim: "auto" });

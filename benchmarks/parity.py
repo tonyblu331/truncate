@@ -9,6 +9,21 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+# Last dependency-free release candidate before the line-break fixes.
+BASE = "8a9f66c5204219cb6ea0aa4726544ca4632591e0"
+
+
+def baseline(directory):
+    if "BASE_DIST" in os.environ:
+        return Path(os.environ["BASE_DIST"]) / "index.mjs"
+    for name in ("index", "metrics", "fit", "wrap"):
+        path = f"src/{name}.ts"
+        (directory / f"{name}.ts").write_bytes(
+            subprocess.check_output(["git", "show", f"{BASE}:{path}"])
+        )
+    return directory / "index.ts"
+
+
 def bundle(entry, name=None):
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "bundle.mjs"
@@ -80,6 +95,7 @@ def run():
         builds = {
             "pretext": Path("benchmarks/node_modules/@chenglou/pretext/dist/layout.js"),
             **{key: Path(f"dist/{key}.mjs") for key in ("fit", "wrap", "reveal")},
+            "master": baseline(Path(tmp)),
             "root": Path("dist/index.mjs"),
         }
         scripts = [bundle(path, name).decode() for name, path in builds.items()]
@@ -104,10 +120,14 @@ def run():
             for script in scripts:
                 page.add_script_tag(content=script)
             page.add_script_tag(path="benchmarks/wrap.js")
-            report = page.evaluate("testWrap()")
+            report = page.evaluate("testWrap(1)" if os.getenv("DENSE") else "testWrap()")
             print(name, "wrap", json.dumps(report), flush=True)
             failed |= any(
-                c["wrap"] != c["n"] or c["cap"] != c["n"] or c["wrapMax"] > 1 / 64
+                any(c[key] != c["n"] for key in (
+                    "wrap", "wrapBreaks", "cap", "literalHeight", "literalBreaks", "literalCap"
+                ))
+                or c["literalMax"] > 1 / 64
+                or c["flagErrors"]
                 for c in report["counts"]
             )
             if os.getenv("WRAP_ONLY"):

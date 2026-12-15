@@ -51,10 +51,11 @@ function bind(font: string | Measure, anchor?: typeof anchored): Fit {
       }
       // Arabic joining can shrink a longer string after the first rejection.
       if (offsets)
-        for (let i = Math.min(limit, low + 2); i > low; i--) {
-          const value = build(i);
-          if (fits(value)) return value;
-        }
+        for (let i = low + 2; i > low; i--)
+          if (i <= limit) {
+            const value = build(i);
+            if (fits(value)) return value;
+          }
       return best;
     };
     const basic = () =>
@@ -86,12 +87,8 @@ function anchored(
     for (let i = text.indexOf(keep); ; i = text.indexOf(keep, i + 1)) {
       if (!keep || i < 0) return basic();
       const j = i + keep.length;
-      if (!offsets) {
-        keep = [i, j];
-        break;
-      }
-      if (i in index && j in index) {
-        keep = [index[i]!, index[j]!];
+      if (!offsets || (i in index && j in index)) {
+        keep = [index[i] ?? i, index[j] ?? j];
         break;
       }
     }
@@ -102,10 +99,11 @@ function anchored(
   }
   const { min, max } = Math;
   const clamp = (x: number | undefined, limit: number, fallback = limit) =>
-    Number.isFinite(x) ? max(0, min(limit, x!)) | 0 : fallback;
-  let a = clamp(keep[0], n, 0),
-    b = clamp(keep[1], n, a);
-  if (b < a) [a, b] = [b, a];
+    Number.isFinite(x) ? min(limit, max(0, x!)) | 0 : fallback;
+  const x = clamp(keep[0], n, 0),
+    y = clamp(keep[1], n, x),
+    a = min(x, y),
+    b = max(x, y);
   const l = clamp(before, a),
     r = clamp(after, n - b),
     limit = l + r;

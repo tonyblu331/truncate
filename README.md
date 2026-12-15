@@ -17,7 +17,7 @@ This README describes the next release on `master`. The new imports below requir
 npm install @tonybonet/truncate
 ```
 
-Use a tree-shaking bundler to include only what you import. With Rolldown, `createCut` measures 627 bytes gzipped, `createFit` 986 bytes, and the complete root 2,574 bytes.
+Use a tree-shaking bundler to include only what you import. With Rolldown, `createCut` measures 633 bytes gzipped, `createFit` 988 bytes, and the complete root 2,572 bytes.
 The focused `/fit` and `/wrap` entries also remain available. The DOM disclosure helper lives in `/reveal`.
 
 ## API
@@ -76,17 +76,21 @@ const expandedHeight = paragraph.height(480);
 - Width and height are CSS pixels. A 60px box fits two complete 22px lines.
   TypeScript rejects simultaneous `maxLines` and `maxHeight`. The single-line
   API also rejects `cut` combined with `keep` and context without an anchor.
-- `text` joins the visible `lines` with newlines. Use `white-space: pre` to
-  display the computed breaks. `height` and `lineCount` describe what is visible.
+- `text` joins the visible `lines` with newlines. For preformatted output use
+  `textSpacingTrim: "space-all"` with `white-space: pre; text-spacing-trim: space-all`. `height` and `lineCount` describe what is visible.
   `fullHeight` and `fullLineCount` describe unrestricted layout at that width.
   `truncated` indicates hidden content. `overflow` flags a measured visible
   line wider than the box, including an indivisible wide grapheme.
 - `whiteSpace: "normal"` collapses spaces and breaks. `"pre-line"` preserves
   explicit line breaks while collapsing spaces. Long words break at grapheme
   boundaries.
+- The default `textSpacingTrim: "normal"` estimates CSS soft wraps. Chromium can
+  compress closing punctuation at a soft break. The same text can run wider
+  when copied to a single line. Check `overflow` or use `"space-all"` for that case.
+  Custom measurement functions keep their own exact widths.
 - Prepare once for repeated resize measurements. After fonts load or change,
   call `wrap.clear()` and prepare again. Each wrapper retains up to 512 short
-  measurements. Repeated height calls can retain 16 prior width intervals per
+  measurements. Repeated height calls can retain 17 width intervals per
   paragraph. Discard the paragraph to release those intervals.
 
 The measured results cover a finite set of fonts, scripts and widths. For

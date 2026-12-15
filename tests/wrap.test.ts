@@ -76,3 +76,35 @@ test("height reuse across widths matches a fresh layout, including exact thresho
     }
   }
 });
+
+test("custom measurements retain exact thresholds and zero-width spaces", () => {
+  const measure = (s: string) => s.replaceAll(" ", "").length;
+  for (const textSpacingTrim of ["normal", "space-all"] as const) {
+    const api = createWrap(measure, { lineHeight: 1, textSpacingTrim });
+    const p = api.prepare("a B c");
+    expect(p.layout(2).text).toBe("a B\nc");
+    expect(p.height(1.99999)).toBe(3);
+    expect(p.height(2)).toBe(2);
+    expect(api.layout("字（全）", 3.99999).lines).toEqual(["字", "（全）"]);
+  }
+});
+
+test("oversized words fit whole graphemes across doubling thresholds and cache eviction", () => {
+  const text = "á👩🏾‍🚀".repeat(41);
+  const p = wrap.prepare(text);
+  for (let i = 0; i < 90; i++) {
+    const width = 1 + ((i * 23) % 83);
+    const expected = Math.ceil(82 / width);
+    expect(p.height(width)).toBe(expected * 12);
+    const result = p.layout(width);
+    expect(result.fullLineCount).toBe(expected);
+    expect(result.lines.join("")).toBe(text);
+    expect(result.lines.slice(0, -1).every((line) => count(line) === width)).toBe(true);
+  }
+});
+
+test("pre-line handles mixed separators and empty lines", () => {
+  const api = createWrap(count, { lineHeight: 1, whiteSpace: "pre-line" });
+  expect(api.layout("A\r\n\rB\fC\n\n", 10).lines).toEqual(["A", "", "B", "C", ""]);
+  expect(api.height(" \t ", 10)).toBe(0);
+});
