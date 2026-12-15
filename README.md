@@ -17,7 +17,7 @@ This README describes the next release on `master`. The new imports below requir
 npm install @tonybonet/truncate
 ```
 
-Use a tree-shaking bundler to include only what you import. With Rolldown, `createCut` measures 633 bytes gzipped, `createFit` 988 bytes, and the complete root 2,572 bytes.
+Use a tree-shaking bundler to include only what you import. With Rolldown, `createCut` measures 633 bytes gzipped, `createFit` 987 bytes, and the complete root 2,546 bytes.
 The focused `/fit` and `/wrap` entries also remain available. The DOM disclosure helper lives in `/reveal`.
 
 ## API

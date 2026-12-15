@@ -9,8 +9,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-# Last dependency-free release candidate before the line-break fixes.
-BASE = "8a9f66c5204219cb6ea0aa4726544ca4632591e0"
+# Merged line-break parity implementation.
+BASE = "9753e4970a5f1be798fec316298ced0295613122"
 
 
 def baseline(directory):
@@ -130,6 +130,14 @@ def run():
                 or c["flagErrors"]
                 for c in report["counts"]
             )
+            # Fresh pages and alternating bundle order for timing-only repeats.
+            for i in range(int(os.getenv("TIMING_REPEATS", "0"))):
+                page.close()
+                page = browser.new_page(has_touch=True)
+                for script in (scripts[::-1] if i % 2 else scripts):
+                    page.add_script_tag(content=script)
+                page.add_script_tag(path="benchmarks/wrap.js")
+                print(name, "repeat", i, json.dumps(page.evaluate("testWrap(320).times")), flush=True)
             if os.getenv("WRAP_ONLY"):
                 browser.close()
                 continue

@@ -47,7 +47,7 @@ export default function PlaygroundHeader() {
       </div>
       <div className="flex flex-wrap gap-2">
         <T role="dim" size="s" mono>
-          createFit · 988 B gzip
+          createFit · 987 B gzip
         </T>
         <T role="dim" size="s" mono className="text-base/15">
           /

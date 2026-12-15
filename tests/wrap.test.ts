@@ -108,3 +108,17 @@ test("pre-line handles mixed separators and empty lines", () => {
   expect(api.layout("A\r\n\rB\fC\n\n", 10).lines).toEqual(["A", "", "B", "C", ""]);
   expect(api.height(" \t ", 10)).toBe(0);
 });
+
+test("height intervals include exact joins and exclude the next threshold", () => {
+  const p = createWrap((s) => count(s) * 0.25, { lineHeight: 1.5 }).prepare("a b c");
+  for (const [width, height] of [
+    [0.75, 3],
+    [1.25, 1.5],
+    [0.749, 4.5],
+    [1.249, 3],
+    [0.75, 3],
+  ] as const) {
+    expect(p.height(width)).toBe(height);
+    expect(p.layout(width, { maxLines: 1 }).fullHeight).toBe(height);
+  }
+});
