@@ -78,7 +78,12 @@ function timings() {
   const font = "16px Arial",
     data = Array.from({ length: 500 }, (_, i) => "production-archive-" + i + "-export-final.psd");
   const o = { cut: "middle" };
-  const tests = [root.createFit(font), root.createCut(font)];
+  const tests = [
+    root.createFit(font),
+    root.createCut(font),
+    master.createFit(font),
+    master.createCut(font),
+  ];
   let runs = tests.map(() => []),
     sum = 0;
   for (let j = 0; j < 12; j++)
@@ -86,8 +91,8 @@ function timings() {
       const k = (j + i) % tests.length,
         fn = tests[k];
       const start = performance.now();
-      for (let t of data) sum += fn(t, 155, o).length;
-      if (j > 1) runs[k].push(performance.now() - start);
+      for (let repeat = 0; repeat < 5; repeat++) for (let t of data) sum += fn(t, 155, o).length;
+      if (j > 1) runs[k].push((performance.now() - start) / 5);
     }
   return [
     sum,

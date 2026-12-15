@@ -15,7 +15,13 @@ function Preview({ value, width }: { value: string; width: number }) {
     <div className="my-5 overflow-x-auto py-2" aria-live="polite">
       <div
         className="border-x border-base/40 bg-base/5 py-3 whitespace-pre"
-        style={{ width, font, lineHeight: "26px", boxSizing: "content-box" }}
+        style={{
+          width,
+          font,
+          textSpacingTrim: "space-all",
+          lineHeight: "26px",
+          boxSizing: "content-box",
+        }}
       >
         {value || "\u00a0"}
       </div>
@@ -40,7 +46,10 @@ export default function CoreDemos() {
   const [lines, setLines] = useState(2);
   const [height, setHeight] = useState(62);
   const [mode, setMode] = useState("lines");
-  const paragraph = useMemo(() => createWrap(font, { lineHeight: 26 }).prepare(text), [text]);
+  const paragraph = useMemo(
+    () => createWrap(font, { lineHeight: 26, textSpacingTrim: "space-all" }).prepare(text),
+    [text],
+  );
   const budget = mode === "lines" ? { maxLines: lines } : { maxHeight: height };
   const result = paragraph.layout(box, budget);
   const options: FitOptions = { cut: cut === "start" || cut === "end" ? cut : "middle", marker };
@@ -148,7 +157,7 @@ export default function CoreDemos() {
             wrapImport +
             "\nconst wrap = createWrap(" +
             quoted(font) +
-            ", { lineHeight: 26 })\nconst p = wrap.prepare(" +
+            ', { lineHeight: 26, textSpacingTrim: "space-all" })\nconst p = wrap.prepare(' +
             quoted(text) +
             ")\np.layout(" +
             box +
@@ -183,7 +192,7 @@ createCut("16px Arial")("production-file.psd", 90, { cut: "middle" })`}
       <Section
         id="wrap-api"
         title="Multiline API"
-        desc="Use layout for visible lines, full height and truncation status. Use height for unrestricted measurement. Choose maxHeight or maxLines. Recreate prepared paragraphs after a font change."
+        desc="Use layout for visible lines, full height and truncation status. Use height for unrestricted measurement. Choose maxHeight or maxLines. Use textSpacingTrim: space-all with preformatted lines and matching CSS. Recreate prepared paragraphs after a font change."
       >
         <Code
           code={
