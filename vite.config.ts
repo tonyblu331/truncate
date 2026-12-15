@@ -12,6 +12,7 @@ export default defineConfig({
       "src/range.ts",
       "src/factory.ts",
       "src/fit.ts",
+      "src/wrap.ts",
       "src/compat.ts",
       "src/reveal.ts",
     ],

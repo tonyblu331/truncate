@@ -21,7 +21,7 @@ Linux build. Safari on Apple devices and physical touch hardware remain untested
 | Browser               | Original strings and metadata matched | Previous literal misses | Current literal misses | Different from original | Extra regressions |
 | --------------------- | ------------------------------------: | ----------------------: | ---------------------: | ----------------------: | ----------------: |
 | Chromium 158.0.8127.0 |                           3,132/3,132 |                      29 |                      0 |                     274 |           0/2,184 |
-| Firefox 153.0         |                           3,132/3,132 |                      13 |                      0 |                     265 |           0/2,184 |
+| Firefox 153.0         |                           3,132/3,132 |                      12 |                      0 |                     265 |           0/2,184 |
 | WebKit 26.5           |                           3,132/3,132 |                      13 |                      0 |                     259 |           0/2,184 |
 
 Nine inputs cover filenames, emoji, flags, combining marks, Chinese, Arabic,
@@ -51,46 +51,116 @@ behavioral compatibility only.
   Separate searches cover the intervals before and after that transition.
   The original API retains its historical marker rules.
 
-## Timing and size
+## Build and size
 
-Median milliseconds for 500 different ASCII filenames, 155px, middle cut.
-Each path uses two warmups followed by ten rotating timed runs. The strings
-repeat between runs. Measurement includes the original API's line metrics.
-Timing excludes DOM checks, first-load cost, and font loading. Coarse clocks
-make the fastest WebKit measurements approximate.
+Vite+ 1.10.0 packs the TypeScript sources. Rolldown 1.4.0 bundles and minifies
+ES modules for the browser. Gzip level 9 includes imported code in each
+independent measurement. The benchmark checks both the actual packed entry
+and a named consumer import against a strict budget of 1,000 bytes.
 
-| Engine   | Previous original | Current compat | Previous fit | Current fit | Cut only |
-| -------- | ----------------: | -------------: | -----------: | ----------: | -------: |
-| Chromium |             79.95 |          63.80 |        12.10 |        3.75 |     3.70 |
-| Firefox  |             37.50 |          32.50 |         9.50 |        6.50 |     6.00 |
-| WebKit   |                34 |             29 |            4 |           1 |        1 |
+| Entry                                     | Gzip bytes |
+| ----------------------------------------- | ---------: |
+| createCut                                 |        627 |
+| createFit                                 |        986 |
+| Entire fit entry                          |        997 |
+| Entire fit entry at 56a84ca, same bundler |      1,184 |
+| Wrap with height and clamp                |      1,943 |
+| Reveal                                    |        561 |
+| Pretext 0.0.7, all exports                |     15,396 |
+| Compatibility with Pretext                |     16,703 |
 
-Minified ESM gzip bytes with esbuild 0.27.7. Cut only is 692, the full
-fit entry is 1,217 (previously 1,107), disclosure is 570 and compatibility
-including Pretext is 16,973. Importing just createFit gives 1,206 bytes.
-These are independent bundles. Shared chunks can change totals.
-The original path reuses prepared segments and the winning probe. The
-lightweight path skips segmentation on ASCII except CRLF, slices using
-UTF-16 boundaries, and delays standalone marker measurement until needed.
-It keeps no width cache that could survive a font change.
+The standalone Pretext module has broader functionality. These numbers are
+bundle costs, not package installation sizes. The root package retains Pretext
+for its established exports. The browser runtime is TypeScript compiled to JS.
+The library build and checks use Rolldown, Oxc, and tsrs. The separate Astro
+website still brings its own build dependencies into the workspace lockfile.
 
-Disclosure checks passed across all engines for tap, Enter, Space, Escape,
-LTR and RTL swipes and cleanup. Swipe events are synthetic with capture
-stubbed. They exercise direction and click suppression, not OS gesture arbitration.
+## Multiline correctness
+
+Tested 32 paragraphs at 41 integer widths each, from 64 to 384px in steps of
+8px. The second 16 paragraphs broaden coverage to include discretionary hyphens,
+URLs, RTL, Indic, CJK punctuation, numbers, and more emoji. Data was used during
+development. This is a regression suite, not a held-out estimate of accuracy.
+
+The DOM reference uses 16px Arial, 22px line height, normal whitespace and
+overflow-wrap break-word. Full height comes from the element rectangle. The
+break check groups graphemes by the vertical coordinate of DOM Range boxes.
+It ignores collapsed whitespace and normalizes discretionary hyphens. Results
+compare unconstrained line breaks. The two-line check verifies height and
+truncation status. It does not establish pixel identity with CSS line-clamp.
+
+| Engine         | Heights wrap / Pretext | Breaks wrap / Pretext | Two-line height and status |
+| -------------- | ---------------------: | --------------------: | -------------------------: |
+| Chromium       |          1,312 / 1,299 |         1,293 / 1,227 |                      1,312 |
+| Firefox        |          1,312 / 1,275 |         1,312 / 1,199 |                      1,312 |
+| WebKit         |          1,312 / 1,301 |         1,311 / 1,251 |                      1,312 |
+| Total of 3,936 |          3,936 / 3,875 |         3,916 / 3,677 |                      3,936 |
+
+Chromium's 19 break differences include 13 discretionary-hyphen cases.
+The rest involve a URL, kerning, Indic shaping and Japanese punctuation.
+WebKit differed on one narrow URL. In 33 WebKit cases, the separate
+max-content probe exceeded the requested width by 1/64px. This is reported
+as raw overflow and allowed in the benchmark at that precision. No larger
+excess occurred. Firefox and Chromium had zero such cases.
+
+The implementation borrows Pretext's prepare-once design. It measures runs,
+then reuses line counts across the interval where all measured comparisons
+remain true or false. No Pretext code is shipped in fit or wrap. A custom
+measurer must be deterministic. Reprepare paragraphs after font changes.
+Browser engine heuristics can drift. Pretext's rich inline layout, pre-wrap,
+letter spacing, keep-all and the existing selected-line behavior are outside
+the lightweight API.
+
+## Timing
+
+Median milliseconds from headless runs. Each pair is wrap / baseline.
+Preparation includes height. The resize tests reuse 250 prepared paragraphs
+over 100 widths per run. The mixed set uses all 32 fixtures. The jump test
+permutes the widths instead of stepping by one pixel. Preparation, Latin
+resize and clamping use four repeated Latin texts with numeric suffixes.
+Measurements use two warmups and seven timed rounds with rotating order.
+Caches are warm. Heap use, first load and physical mobile devices were not
+measured. Pretext provides the baseline for preparation and resizing.
+Clamp compares against truncateByLines, which also builds the legacy result.
+
+| Workload                |   Chromium | Firefox | WebKit |
+| ----------------------- | ---------: | ------: | -----: |
+| Prepare and measure 250 | 1.8 / 10.2 |   3 / 9 | 3 / 10 |
+| Latin resize 25,000     |  1.3 / 8.9 |  2 / 19 |  1 / 9 |
+| Mixed resize 25,000     |  3.1 / 7.4 |  2 / 15 |  2 / 7 |
+| Mixed jumps 25,000      |    8 / 8.1 |  5 / 15 |  6 / 8 |
+| Two-line clamp 250      | 3.3 / 30.5 |  4 / 25 | 4 / 26 |
+
+Single-line medians use 500 ASCII filenames at 155px, middle cuts, two warmups
+and ten rotating runs. The original API computes extra line metrics. The
+previous fit in this timing table is the first branch version at 52f0e43.
+Short WebKit timings are limited by the timer's resolution.
+
+| Engine   | Original | Compat | Previous fit | Current fit | Cut only |
+| -------- | -------: | -----: | -----------: | ----------: | -------: |
+| Chromium |    74.95 |  62.25 |         9.60 |        3.40 |     3.60 |
+| Firefox  |       38 |   32.5 |            9 |           6 |        6 |
+| WebKit   |     33.5 |     27 |            4 |           1 |        1 |
+
+Disclosure checks passed for tap, Enter, Space, Escape, both swipe directions
+and cleanup. Synthetic swipe events stub pointer capture. OS gesture arbitration
+and physical touch devices remain untested.
 
 ## Reproduce
 
-Use a full Git checkout with commit `52f0e43` available, install project
-dependencies, and make esbuild 0.27.7 available on PATH. Use Python Playwright
-1.62.0 with the three browsers installed. Run from the repository root.
+Use a full checkout with commit 52f0e43 available and Python Playwright 1.62.0.
+Run from the repository root.
 
 ```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm check
+pnpm test
+pnpm test:types:no-dom
 python -m playwright install chromium firefox webkit
-python benchmarks/parity.py
+pnpm bench
 ```
 
-The optional ESBUILD, CHROMIUM_BIN, FIREFOX_BIN and WEBKIT_BIN environment
-variables select installed executables. BASE_SRC can point to a local copy of
-the reference src directory. The timing array follows the table column order.
-Failures include examples for manual inspection. Check fonts before interpreting
-a different machine's results as a regression.
+ROLLDOWN, CHROMIUM_BIN, FIREFOX_BIN and WEBKIT_BIN select executables.
+BASE_SRC can point to a local copy of the reference src directory. Set
+WRAP_ONLY=1 for the multiline run. Font substitution can affect results.

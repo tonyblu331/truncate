@@ -13,9 +13,20 @@ REF = "52f0e43b9275095333888980c1a7b1cd18ee32c7"
 
 
 def bundle(entry, name=None):
-    args = [os.environ.get("ESBUILD", "esbuild"), entry, "--bundle", "--minify"]
-    args.append(f"--global-name={name}" if name else "--format=esm")
-    return subprocess.check_output(args)
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "bundle.mjs"
+        args = [
+            os.environ.get("ROLLDOWN", "rolldown"),
+            entry,
+            "-m",
+            "-p",
+            "browser",
+            "-o",
+            out,
+        ]
+        args += ["-f", "iife", "-n", name] if name else ["-f", "esm"]
+        subprocess.run(args, check=True, stdout=subprocess.DEVNULL)
+        return out.read_bytes()
 
 
 def gestures(page):
@@ -77,7 +88,11 @@ def run():
                 )
         cut = Path(tmp) / "cut.ts"
         cut.write_text('export {createCut} from "../src/fit.ts"')
+        full = Path(tmp) / "full.ts"
+        full.write_text('export {createFit} from "../src/fit.ts"')
         builds = {
+            "pretext": Path("node_modules/@chenglou/pretext/dist/layout.js"),
+            "wrap": Path("src/wrap.ts"),
             "base": baseline / "index.ts",
             "old": baseline / "fit.ts",
             **{
@@ -86,19 +101,40 @@ def run():
             },
         }
         scripts = [bundle(path, name).decode() for name, path in builds.items()]
-        print(
-            "Gzip bytes",
-            {
-                k: len(gzip.compress(bundle(v), mtime=0))
-                for k, v in {**builds, "cut": cut}.items()
-            },
-        )
+        sizes = {
+            k: len(gzip.compress(bundle(v), mtime=0))
+            for k, v in {
+                **builds,
+                "cut": cut,
+                "full": full,
+                "shipped": Path("dist/fit.mjs"),
+                "wrapped": Path("dist/wrap.mjs"),
+            }.items()
+        }
+        print("Gzip bytes", sizes, flush=True)
+        if max(sizes["full"], sizes["shipped"]) >= 1000:
+            raise SystemExit("Single-line size budget exceeded")
     with sync_playwright() as pw:
         for name in ("chromium", "firefox", "webkit"):
             engine = getattr(pw, name)
             browser = engine.launch(
                 executable_path=os.getenv(name.upper() + "_BIN", engine.executable_path)
             )
+            page = browser.new_page(has_touch=True)
+            for script in scripts:
+                page.add_script_tag(content=script)
+            page.add_script_tag(path="benchmarks/wrap.js")
+            report = page.evaluate("testWrap()")
+            print(name, "wrap", json.dumps(report), flush=True)
+            failed |= any(
+                c["wrap"] != c["n"] or c["cap"] != c["n"] or c["wrapMax"] > 1 / 64
+                for c in report["counts"]
+            )
+            if os.getenv("WRAP_ONLY"):
+                browser.close()
+                continue
+            # Keep the previous version and current build on equal cache footing.
+            page.close()
             page = browser.new_page(has_touch=True)
             for script in scripts:
                 page.add_script_tag(content=script)

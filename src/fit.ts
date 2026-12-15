@@ -1,90 +1,72 @@
-import { distributeContextBudget, resolveAnchoredRange } from "./budget.js";
+import { measurer, boundaries, type Measure } from "./metrics.js";
+export type { Measure } from "./metrics.js";
 
-type CutOptions = { marker?: string; cut?: "start" | "middle" | "end"; keep?: never };
-export type FitOptions = {
+/** Zero-based grapheme indices. The end is exclusive. */
+export type GraphemeRange = readonly [start: number, end: number];
+export type CutOptions = {
   marker?: string;
+  cut?: "start" | "middle" | "end";
+  keep?: never;
+  context?: never;
+  before?: never;
+  after?: never;
+};
+export type KeepOptions = {
+  marker?: string;
+  cut?: never;
+  /** First whole match, signed grapheme offset or half-open grapheme range. */
+  keep: string | number | GraphemeRange;
+  /** Maximum surrounding graphemes per side. Side-specific values win. */
   context?: number;
   before?: number;
   after?: number;
-} & (
-  | CutOptions
-  | {
-      keep: string | number | readonly [number, number];
-      cut?: never;
-    }
-);
-export type Measure = (text: string) => number;
-let segmenter: Intl.Segmenter | undefined;
-
-function measurer(font: string | Measure): Measure {
-  if (typeof font === "function") return font;
-  const canvas =
-    typeof OffscreenCanvas === "function"
-      ? new OffscreenCanvas(1, 1)
-      : typeof document !== "undefined"
-        ? document.createElement("canvas")
-        : null;
-  const ctx = canvas?.getContext("2d");
-  if (!ctx || !("measureText" in ctx)) throw new Error("Provide a width function");
-  ctx.font = font;
-  // Blink auto kerning skips space pairs that DOM text shapes together.
-  if (/Chrom(e|ium)\//.test(globalThis.navigator?.userAgent)) ctx.fontKerning = "normal";
-  return (text) => ctx.measureText(text).width;
-}
-
-/** Skip segmentation for ASCII, except the two-code-unit CRLF grapheme. */
-function boundaries(text: string) {
-  if (!/[\u0080-\uffff]|\r\n/.test(text)) return;
-  segmenter ??= new Intl.Segmenter();
-  const offsets = Array.from(segmenter.segment(text), (s) => s.index);
-  offsets.push(text.length);
-  return offsets;
-}
+};
+export type FitOptions = CutOptions | KeepOptions;
+export type Fit = (text: string, width: number, options?: FitOptions) => string;
+export type Cut = (text: string, width: number, options?: CutOptions) => string;
 
 type Search = (high: number, build: (count: number) => string, low?: number) => string | undefined;
 type Slice = (start: number, end: number) => string;
 
-function bind(measure: Measure, anchor?: typeof anchored) {
-  return (text: string, width: number, options: FitOptions = {}): string => {
-    if (!(width > 0) || !text) return "";
-    if (measure(text) <= width) return text;
+function bind(font: string | Measure, anchor?: typeof anchored): Fit {
+  const measure = measurer(font);
+  return (text, width, options = {}) => {
+    if (!(width > 0)) return "";
+    const fits = (s: string) => measure(s) <= width;
+    if (!text || fits(text)) return text;
     const { marker = "…", cut } = options;
     const offsets = boundaries(text);
     const n = offsets ? offsets.length - 1 : text.length;
-    const part: Slice = (a, b) => (offsets ? text.slice(offsets[a], offsets[b]) : text.slice(a, b));
-    const search: Search = (high, build, low = 1) => {
-      let best;
-      const limit = high;
+    const part: Slice = (a, b) => text.slice(offsets?.[a] ?? a, offsets?.[b] ?? b);
+    const search: Search = (limit, build, low: number = 1) => {
+      let high = limit,
+        best;
       while (low <= high) {
-        const mid = Math.floor((low + high) / 2);
+        const mid = (low + high) >>> 1;
         const value = build(mid);
-        if (measure(value) <= width) {
+        if (fits(value)) {
           low = mid + 1;
           best = value;
         } else high = mid - 1;
       }
-      // Joining can shrink a candidate after a failed probe. Recheck the
-      // next two longer lengths beyond the first rejection on shaped text.
-      if (offsets) {
+      // Arabic joining can shrink a longer string after the first rejection.
+      if (offsets)
         for (let i = Math.min(limit, low + 2); i > low; i--) {
           const value = build(i);
-          if (measure(value) <= width) return value;
+          if (fits(value)) return value;
         }
-      }
       return best;
     };
     const basic = () =>
       search(n - 1, (k) => {
-        if (cut === "start") return marker + part(n - k, n);
-        if (cut === "middle")
-          return part(0, Math.ceil(k / 2)) + marker + part(n - Math.floor(k / 2), n);
-        return part(0, k) + marker;
+        const left = cut === "middle" ? (k + 1) >> 1 : cut === "start" ? 0 : k;
+        return part(0, left) + marker + part(n - k + left, n);
       });
     const result =
-      anchor && options.keep !== undefined
+      anchor && options.keep != null
         ? anchor(text, offsets, n, options, marker, part, search, basic)
         : basic();
-    return result ?? (measure(marker) <= width ? marker : "");
+    return result ?? (fits(marker) ? marker : "");
   };
 }
 
@@ -92,79 +74,67 @@ function anchored(
   text: string,
   offsets: number[] | undefined,
   n: number,
-  options: Extract<FitOptions, { keep: unknown }>,
+  { keep, context, before = context, after = context }: KeepOptions,
   marker: string,
   part: Slice,
   search: Search,
   basic: () => string | undefined,
 ) {
-  const { keep } = options;
-  let span: readonly [number, number] | undefined;
   if (typeof keep === "string") {
-    if (!keep) return basic();
-    // Reject partial clusters and keep looking for a whole match.
-    let a = 0,
-      b = 0;
-    for (let i = text.indexOf(keep); i >= 0; i = text.indexOf(keep, i + 1)) {
+    const index: number[] = [];
+    offsets?.forEach((offset, i) => (index[offset] = i));
+    for (let i = text.indexOf(keep); ; i = text.indexOf(keep, i + 1)) {
+      if (!keep || i < 0) return basic();
       const j = i + keep.length;
       if (!offsets) {
-        span = [i, j];
+        keep = [i, j];
         break;
       }
-      while (offsets[a]! < i) a++;
-      while (offsets[b]! < j) b++;
-      if (offsets[a] === i && offsets[b] === j) {
-        span = [a, b];
+      if (i in index && j in index) {
+        keep = [index[i]!, index[j]!];
         break;
       }
     }
-    if (!span) return basic();
-  } else if (typeof keep === "number") {
-    const i = keep < 0 ? n + keep : keep;
-    span = [i, i];
-  } else span = keep;
-
-  const { start, end, beforeLimit, afterLimit } = resolveAnchoredRange(n, {
-    ...options,
-    start: span[0],
-    end: span[1],
-  });
-  const windowAt = (count: number) => {
-    const { before, after } = distributeContextBudget(count, beforeLimit, afterLimit);
-    const a = start - before,
-      b = end + after;
-    return (a ? marker : "") + part(a, b) + (b < n ? marker : "");
+  }
+  if (typeof keep === "number") {
+    if (keep < 0) keep += n;
+    keep = [keep, keep];
+  }
+  const { min, max } = Math;
+  const clamp = (x: number | undefined, limit: number, fallback = limit) =>
+    Number.isFinite(x) ? max(0, min(limit, x!)) | 0 : fallback;
+  let a = clamp(keep[0], n, 0),
+    b = clamp(keep[1], n, a);
+  if (b < a) [a, b] = [b, a];
+  const l = clamp(before, a),
+    r = clamp(after, n - b),
+    limit = l + r;
+  const windowAt = (k: number) => {
+    const right = min(r, max(k - l, k >> 1));
+    const from = a - k + right,
+      to = b + right;
+    return (from ? marker : "") + part(from, to) + (to < n ? marker : "");
   };
-  // Reaching either edge drops a marker and can make a longer window narrower.
-  // Probe that interval separately. The second edge yields the rejected original.
-  const limit = beforeLimit + afterLimit;
-  const edge = Math.min(
-    start && start === beforeLimit ? start + Math.min(start - 1, afterLimit) : Infinity,
-    end < n && n - end === afterLimit ? afterLimit + Math.min(afterLimit, beforeLimit) : Infinity,
+  // Split the search where reaching an edge removes a marker.
+  const edge = min(
+    a && a === l ? min(limit, 2 * l - 1) : limit + 1,
+    r && r === n - b ? min(limit, 2 * r) : limit + 1,
   );
   return (
     search(limit, windowAt, edge) ??
-    search(Math.min(limit, edge - 1), windowAt, 0) ??
+    search(edge - 1, windowAt, 0) ??
     search(
-      end - start - 1,
-      (k) =>
-        marker +
-        part(start, start + Math.ceil(k / 2)) +
-        marker +
-        part(end - Math.floor(k / 2), end) +
-        marker,
+      b - a - 1,
+      (k) => marker + part(a, a + ((k + 1) >> 1)) + marker + part(b - (k >> 1), b) + marker,
     )
   );
 }
 
-/** Single-line fit, including target, offset and range anchoring. */
-export function createFit(font: string | Measure) {
-  return bind(measurer(font), anchored);
+/** Bind once per font. Width is in pixels. */
+export function createFit(font: string | Measure): Fit {
+  return bind(font, anchored);
 }
-
-/** Smaller entry for start, middle and end cuts alone. */
-export function createCut(
-  font: string | Measure,
-): (text: string, width: number, options?: CutOptions) => string {
-  return bind(measurer(font));
+/** Tree-shakable start, middle and end cuts. */
+export function createCut(font: string | Measure): Cut {
+  return bind(font);
 }

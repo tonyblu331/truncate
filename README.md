@@ -70,8 +70,8 @@ a font for custom shaping or server environments without Canvas.
 
 This entry measures literal single-line strings, including spaces. It can cut
 inside words. It returns only a string and imports no Pretext code. Pretext remains
-an installed dependency for existing APIs. Use those for line counts, height,
-wrapping, whitespace options and range metrics. Measure again after font loads or
+an installed dependency for existing APIs. Use those for pre-wrap, keep-all,
+letter spacing, selected lines and range metrics. Measure again after font loads or
 width changes. Canvas and CSS can differ with shaping, tracking and fallback fonts.
 Binary search assumes increasing widths and may leave space with unusual kerning.
 
@@ -90,6 +90,44 @@ line breaks before measuring if the display collapses them. The compatibility
 entry uses the original first-line break for end cuts.
 
 [Cross-browser measurements and commands](benchmarks/RESULTS.md)
+
+## Multiline and height
+
+For fixed line heights, import `createWrap` directly. The entry has no Pretext
+import. Bind a CSS font or a deterministic width callback to one wrapper.
+
+```ts
+import { createWrap } from "@tonybonet/truncate/wrap";
+
+const wrap = createWrap("16px Inter", { lineHeight: 22 });
+const height = wrap.height(description, 320);
+const preview = wrap.layout(description, 320, { maxLines: 3 });
+
+const paragraph = wrap.prepare(description);
+const compact = paragraph.layout(240, { maxHeight: 60, marker: "…" });
+const expandedHeight = paragraph.height(480);
+```
+
+- Width and height are CSS pixels. A 60px box fits two complete 22px lines.
+  TypeScript rejects simultaneous `maxLines` and `maxHeight`. The single-line
+  API also rejects `cut` combined with `keep` and context without an anchor.
+- `text` joins the visible `lines` with newlines. Use `white-space: pre` to
+  display the computed breaks. `height` and `lineCount` describe what is visible.
+  `fullHeight` and `fullLineCount` describe unrestricted layout at that width.
+  `truncated` indicates hidden content. `overflow` flags a measured visible
+  line wider than the box, including an indivisible wide grapheme.
+- `whiteSpace: "normal"` collapses spaces and breaks. `"pre-line"` preserves
+  explicit line breaks while collapsing spaces. Long words break at grapheme
+  boundaries. Use the original `/lines` API for preserved spaces, explicit
+  tracking, keep-all and selected source lines.
+- Prepare once for repeated resize measurements. After fonts load or change,
+  call `wrap.clear()` and prepare again. Each wrapper retains up to 512 short
+  measurements. Repeated height calls can retain 16 prior width intervals per
+  paragraph. Discard the paragraph to release those intervals.
+
+The measured results cover a finite set of fonts, scripts and widths. For
+mixed styles, automatic hyphenation, vertical writing or exact browser layout,
+measure the rendered element. See the [benchmark details](benchmarks/RESULTS.md).
 
 ### Optional full-text disclosure
 
@@ -110,7 +148,7 @@ and pinch zoom remain available. Keep the original in a separate selectable regi
 
 Build locally, serve the repository root over HTTP and open `benchmarks/fit.html`.
 It compares four modes across nine strings and 87 widths. The timing uses one
-warmup and nine alternating runs of 500 middle cuts at 155px. The page reports DOM overflow and default Canvas measurements separately. The existing function also returns line metrics.
+warmup and nine alternating runs of 500 middle cuts at 155px. This quick page checks Canvas widths. The separate parity suite checks DOM layout. The existing function also returns line metrics.
 
 ## Tree-shake-Friendly Imports
 
