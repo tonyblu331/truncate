@@ -16,7 +16,7 @@ class OffscreenCanvasPolyfill {
 }
 globalThis.OffscreenCanvas = OffscreenCanvasPolyfill as unknown as typeof OffscreenCanvas;
 
-import { truncateAround } from "../src/index.ts";
+import { truncateAround } from "../src/compat.ts";
 
 const FONT = "16px sans-serif";
 const text = "The quick brown fox jumps over the lazy dog near the river bank";

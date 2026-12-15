@@ -23,7 +23,7 @@ import {
   truncateMiddle,
   truncateAtOffset,
   truncateAround,
-} from "../src/index.ts";
+} from "../src/compat.ts";
 
 const FONT = "16px sans-serif";
 
