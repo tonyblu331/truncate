@@ -1,4 +1,4 @@
-import { ua, chrome, boundaries, measurer, type Measure } from "./metrics.js";
+import { min, max, ua, chrome, boundaries, measurer, type Measure } from "./metrics.js";
 
 export interface WrapOptions {
   /** Fixed line box height in CSS pixels. */
@@ -54,22 +54,19 @@ function pieces(word: string): string[] {
     return word.split(
       gecko ? /(?<=[-‐])(?!\d)|(?<=[?/])(?![/\d])|(?<=\u00ad)|\u200b/u : /(?<=[-‐?\u00ad])|\u200b/u,
     );
-  const result: string[] = [];
-  const edges = boundaries(word)!;
+  const parts: string[] = [];
   let start = 0;
-  for (let i = 1; i < edges.length - 1; i++) {
-    const at = edges[i]!;
+  // Every exclusion needs a pair, so the final boundary always flushes the tail.
+  for (const i of boundaries(word)!) {
     if (
-      !/[（「『【(].|.[）」。、，！？』】.,:;!?)]|[.,]\d|[a-z\d]{2}/i.test(
-        word.slice(at - 1, at + 1),
-      )
+      i &&
+      !/[（「『【(].|.[）」。、，！？』】.,:;!?)]|[.,]\d|[a-z\d]{2}/i.test(word.slice(i - 1, i + 1))
     ) {
-      result.push(word.slice(start, at));
-      start = at;
+      parts.push(word.slice(start, i));
+      start = i;
     }
   }
-  result.push(word.slice(start));
-  return result;
+  return parts;
 }
 
 function checked(value: number, positive = false) {
@@ -110,8 +107,7 @@ export function createWrap(
   function prepare(source: string): Paragraph {
     const space = widthOf(" ");
     const pre = whiteSpace === "pre-line" && /[\r\n\f]/.test(source);
-    const blocks = pre ? source.split(/\r\n?|[\n\f]/) : [source];
-    if (blocks.length > 1 && !blocks.at(-1)) blocks.pop();
+    const blocks = pre ? source.replace(/(\r\n?|[\n\f])$/, "").split(/\r\n?|[\n\f]/) : [source];
     const paragraphs: Run[][] = [];
     for (const raw of blocks) {
       const runs: Run[] = [];
@@ -129,7 +125,7 @@ export function createWrap(
           const edge = soft
             ? widthOf("-")
             : end
-              ? Math.min(0, widthOf(value + end) - width - widthOf(end))
+              ? min(0, widthOf(value + end) - width - widthOf(end))
               : 0;
           // Space kerning must be discarded if this starts a fresh line.
           const gap =
@@ -152,23 +148,22 @@ export function createWrap(
     let cursor = 0;
     // Avoid entering the builder and creating its closures on height hits.
     // Check the upper bound first to skip expired intervals during growth.
-    function flow(width: number, lines?: string[], cap = 0) {
+    function height(width: number) {
       if (!checked(width)) return 0;
       width += slack;
-      if (!lines)
-        for (let i = 0; i < history.length; i += 3)
-          if (width < history[i + 1]! && width >= history[i]!) return history[i + 2]!;
-      return build(width, lines, cap);
+      for (let i = 0; i < history.length; i += 3)
+        if (width < history[i + 1]! && width >= history[i]!) return history[i + 2]! * lineHeight;
+      return build(width) * lineHeight;
     }
-    function build(width: number, lines: string[] | undefined, cap: number) {
+    function build(width: number, lines?: string[], cap = 0) {
       let minimum = 0,
         maximum = Infinity;
       function fits(advance: number) {
         if (advance <= width) {
-          minimum = Math.max(minimum, advance);
+          minimum = max(minimum, advance);
           return true;
         }
-        maximum = Math.min(maximum, advance);
+        maximum = min(maximum, advance);
         return false;
       }
       let count = 0;
@@ -201,13 +196,10 @@ export function createWrap(
                 text.slice(offsets[start] ?? start, offsets[end] ?? end);
               let end = start + 1,
                 step = 1;
-              // Double until the first miss, then halve until the gap is closed.
-              let growing = true;
-              while (step) {
+              // Double to the first miss, then halve to close the gap.
+              for (let up = true; step; step = up ? step * 2 : step >>> 1)
                 if (end + step <= n && fits(widthOf(slice(end + step)))) end += step;
-                else growing = false;
-                step = growing ? step * 2 : step >>> 1;
-              }
+                else up = false;
               const part = slice(end);
               if (end < n) {
                 emit(part);
@@ -243,7 +235,7 @@ export function createWrap(
             : checked(maxLines),
       );
       const lines: string[] = [];
-      const fullLineCount = flow(width, lines, cap);
+      const fullLineCount = checked(width) && build(width + slack, lines, cap);
       const truncated = fullLineCount > lines.length || (!width && !!source);
       if (truncated && lines.length) {
         const last = lines.length - 1,
@@ -273,7 +265,7 @@ export function createWrap(
         overflow: lines.some((line) => widthOf(line) > width + slack),
       };
     }
-    return { height: (width) => flow(width) * lineHeight, layout };
+    return { height, layout };
   }
   return {
     prepare,

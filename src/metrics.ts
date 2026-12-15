@@ -3,6 +3,8 @@ let segmenter: Intl.Segmenter | undefined;
 
 export const ua = globalThis.navigator?.userAgent;
 export const chrome = /Chrom/.test(ua!);
+export const min = Math.min,
+  max = Math.max;
 export function measurer(font: string | Measure): Measure {
   if (typeof font === "function") return font;
   const ctx = (

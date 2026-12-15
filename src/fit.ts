@@ -1,4 +1,4 @@
-import { measurer, boundaries, type Measure } from "./metrics.js";
+import { min, max, measurer, boundaries, type Measure } from "./metrics.js";
 export type { Measure } from "./metrics.js";
 
 /** Zero-based grapheme indices. The end is exclusive. */
@@ -97,7 +97,7 @@ function anchored(
     if (keep < 0) keep += n;
     keep = [keep, keep];
   }
-  const { min, max } = Math;
+
   const clamp = (x: number | undefined, limit: number, fallback = limit) =>
     Number.isFinite(x) ? min(limit, max(0, x!)) | 0 : fallback;
   const x = clamp(keep[0], n, 0),
