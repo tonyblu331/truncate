@@ -48,20 +48,24 @@ export function narrowGraphemes(
   buildCandidate: CandidateFn,
   fallback: string,
 ): string {
+  let winner: string | undefined;
   let lo = 0;
   let hi = graphemes.length;
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2);
-    if (fitsSingleLine(buildCandidate(graphemes, mid), font, maxWidth, extras)) {
+    const candidate = buildCandidate(graphemes, mid);
+    if (fitsSingleLine(candidate, font, maxWidth, extras)) {
+      winner = candidate;
       lo = mid;
     } else {
       hi = mid - 1;
     }
   }
-  const result = buildCandidate(graphemes, lo);
+  if (winner !== undefined) return winner;
+  const result = buildCandidate(graphemes, 0);
   return fitsSingleLine(result, font, maxWidth, extras)
     ? result
-    : fitsSingleLine(fallback, font, maxWidth, extras)
+    : result !== fallback && fitsSingleLine(fallback, font, maxWidth, extras)
       ? fallback
       : "";
 }

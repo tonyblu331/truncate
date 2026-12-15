@@ -1,15 +1,7 @@
 import { result, type ResolveCtx } from "./context.js";
 import { fitsSingleLine, narrowGraphemes } from "./pretext-layout.js";
-import { clampInt } from "./text.js";
-import type { TruncateOptions, TruncateResult } from "./types.js";
-
-export type AnchoredRange = {
-  start: number;
-  end: number;
-  required: number;
-  beforeLimit: number;
-  afterLimit: number;
-};
+export { distributeContextBudget, resolveAnchoredRange, type AnchoredRange } from "./budget.js";
+import type { TruncateResult } from "./types.js";
 
 export function anchoredCandidate(
   gs: string[],
@@ -26,33 +18,6 @@ export function anchoredCandidate(
   c += gs.slice(start - before, end + after).join("");
   if (back) c += ellipsis;
   return c;
-}
-
-export function resolveAnchoredRange(
-  length: number,
-  options: TruncateOptions & { start: number; end: number },
-): AnchoredRange {
-  const start = clampInt(options.start, 0, length, 0);
-  const end = clampInt(options.end, 0, length, start);
-  const rangeStart = Math.min(start, end);
-  const rangeEnd = Math.max(start, end);
-  return {
-    start: rangeStart,
-    end: rangeEnd,
-    required: Math.max(0, rangeEnd - rangeStart),
-    beforeLimit: resolveContextLimit(options.before, options.context, rangeStart),
-    afterLimit: resolveContextLimit(options.after, options.context, length - rangeEnd),
-  };
-}
-
-function resolveContextLimit(
-  sideLimit: number | undefined,
-  sharedLimit: number | undefined,
-  max: number,
-): number {
-  if (sideLimit !== undefined) return clampInt(sideLimit, 0, max, max);
-  if (sharedLimit !== undefined) return clampInt(sharedLimit, 0, max, max);
-  return max;
 }
 
 export function squeezeOversizedTarget(
@@ -84,15 +49,6 @@ export function squeezeOversizedTarget(
     truncated: true,
     metrics: { originalLineCount: ctx.originalLineCount, rangePreserved: false },
   };
-}
-
-export function distributeContextBudget(
-  budget: number,
-  beforeLimit: number,
-  afterLimit: number,
-): { before: number; after: number } {
-  const after = Math.min(afterLimit, budget - Math.min(beforeLimit, Math.ceil(budget / 2)));
-  return { before: Math.min(beforeLimit, budget - after), after };
 }
 
 export function resultIfFits(

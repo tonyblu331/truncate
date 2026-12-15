@@ -2,5 +2,5 @@ packages:
   - "website"
 allowBuilds:
   canvas: true
-  esbuild: true
+  esbuild: false
   sharp: true

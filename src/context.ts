@@ -1,5 +1,6 @@
+import { measureLineStats } from "@chenglou/pretext";
 import { extractFontSize, parseCssWidth, resolveFont } from "./measurement.js";
-import { extractExtras, lineStats, type PretextExtras } from "./pretext-layout.js";
+import { extractExtras, prepSeg, type PretextExtras } from "./pretext-layout.js";
 import type { MeasureOptions, TruncateOptions, TruncateResult } from "./types.js";
 
 export type ResolveCtx = {
@@ -8,6 +9,7 @@ export type ResolveCtx = {
   ellipsis: string;
   extras: PretextExtras | undefined;
   originalLineCount: number;
+  prepared: ReturnType<typeof prepSeg>;
 };
 
 export type BaseCtx = {
@@ -37,10 +39,11 @@ export function resolveOrEarly(
     return {
       early: { text: "", original: text, truncated: true, metrics: { originalLineCount: 0 } },
     };
-  const { lineCount: originalLineCount, maxLineWidth } = lineStats(text, font, maxWidth, extras);
+  const prepared = prepSeg(text, font, extras);
+  const { lineCount: originalLineCount, maxLineWidth } = measureLineStats(prepared, maxWidth);
   if (originalLineCount <= 1 && maxLineWidth <= maxWidth)
     return { early: { text, original: text, truncated: false, metrics: { originalLineCount } } };
-  return { ctx: { font, maxWidth, ellipsis, extras, originalLineCount } };
+  return { ctx: { font, maxWidth, ellipsis, extras, originalLineCount, prepared } };
 }
 
 export function result(
