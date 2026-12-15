@@ -81,12 +81,10 @@ globalThis.testWrap = () => {
       wrap: 0,
       pretext: 0,
       wrapOverflow: 0,
-      legacyOverflow: 0,
       cap: 0,
       wrapBreaks: 0,
       pretextBreaks: 0,
       wrapMax: 0,
-      legacyMax: 0,
     };
     el.textContent = text;
     for (let width = 64; width <= 384; width += 8) {
@@ -95,7 +93,6 @@ globalThis.testWrap = () => {
       const h = p.height(width),
         ref = pretext.layout(q, width, lineHeight).height;
       const clipped = p.layout(width, { maxHeight: 2 * lineHeight });
-      const original = index.truncateByLines(text, { font, maxWidth: width, maxLines: 2 }).text;
       const actual = breaks(offsets);
       stats.wrapBreaks += p.layout(width).lines.map(normalize).join("\n") === actual;
       stats.pretextBreaks +=
@@ -109,21 +106,14 @@ globalThis.testWrap = () => {
       stats.cap +=
         clipped.height === Math.min(dom, lineHeight * 2) &&
         clipped.truncated === dom > lineHeight * 2;
-      for (const [k, s] of [
-        ["wrapOverflow", clipped.text],
-        ["legacyOverflow", original],
-      ]) {
-        if (
-          s.split("\n").some((line) => {
-            probe.textContent = line.trimEnd();
-            const delta = probe.getBoundingClientRect().width - width;
-            const key = k === "wrapOverflow" ? "wrapMax" : "legacyMax";
-            stats[key] = Math.max(stats[key], delta);
-            return delta > 0;
-          })
-        )
-          stats[k]++;
+      let overflow = false;
+      for (const line of clipped.lines) {
+        probe.textContent = line.trimEnd();
+        const delta = probe.getBoundingClientRect().width - width;
+        stats.wrapMax = Math.max(stats.wrapMax, delta);
+        if (delta > 0) overflow = true;
       }
+      stats.wrapOverflow += overflow;
       if ((dom !== h || p.layout(width).lines.map(normalize).join("\n") !== actual) && !details[id])
         details[id] = { width, actual, dom, h, ref, lines: p.layout(width).lines };
     }
@@ -153,8 +143,6 @@ globalThis.testWrap = () => {
     resizeWrap: (i, w) => ours[i].height(w),
     resizePretext: (i, w) => pretext.layout(theirs[i], w, lineHeight).height,
     clampWrap: (i, w) => api.layout(corpus[i], w, { maxLines: 2 }).text.length,
-    clampLegacy: (i, w) =>
-      index.truncateByLines(corpus[i], { font, maxWidth: w, maxLines: 2 }).text.length,
   };
   const names = Object.keys(cases),
     times = Object.fromEntries(names.map((n) => [n, []]));

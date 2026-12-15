@@ -70,24 +70,6 @@ export function CopyButton({
   );
 }
 
-export function Badge({ children }: { children: ReactNode }) {
-  return (
-    <span className="font-mono text-xs px-1.5 py-0.5 ring-1 ring-base/15 text-base/65 uppercase tracking-wider">
-      {children}
-    </span>
-  );
-}
-
-export function PreBlock({ children, className = "" }: { children: string; className?: string }) {
-  return (
-    <pre
-      className={`font-mono text-s leading-relaxed ring-1 ring-base/15 p-4 overflow-x-auto ${className}`}
-    >
-      <code>{children}</code>
-    </pre>
-  );
-}
-
 export function Slider({
   label,
   value,
@@ -208,16 +190,6 @@ export function Section({
   );
 }
 
-export function Result({ children }: { children: ReactNode }) {
-  return (
-    <div className="p-4 mt-4 ring-1 ring-base/15 min-h-12">
-      <T as="div" size="m" className="leading-body break-words">
-        {children}
-      </T>
-    </div>
-  );
-}
-
 export function Code({ code }: { code: string }) {
   return (
     <div className="relative mt-4">
@@ -272,35 +244,6 @@ export function RadioGroup({
             className="appearance-none w-3 h-3 rounded-full ring-1 ring-base mr-1.5 cursor-pointer checked:bg-base"
           />
           {opt}
-        </label>
-      ))}
-    </div>
-  );
-}
-
-export function ToggleGroup({
-  value,
-  onChange,
-  options,
-}: {
-  value: Set<string>;
-  onChange: (v: string) => void;
-  options: { value: string; label?: string }[];
-}) {
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      {options.map((opt) => (
-        <label
-          key={opt.value}
-          className="flex items-center font-mono text-s text-base cursor-pointer"
-        >
-          <input
-            type="checkbox"
-            checked={value.has(opt.value)}
-            onChange={() => onChange(opt.value)}
-            className="appearance-none w-3 h-3 ring-1 ring-base mr-1.5 cursor-pointer checked:bg-base"
-          />
-          {opt.label ?? opt.value}
         </label>
       ))}
     </div>

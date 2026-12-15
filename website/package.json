@@ -9,7 +9,6 @@
   },
   "dependencies": {
     "@astrojs/react": "^5.0.5",
-    "@chenglou/pretext": "^0.0.7",
     "@tailwindcss/vite": "4.1.17",
     "@tonybonet/truncate": "workspace:*",
     "astro": "6.1.10",

@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -36,7 +29,16 @@ try {
     readFileSync(join(cwd, "node_modules/@tonybonet/truncate/package.json"), "utf8"),
   );
   assert.deepEqual(manifest.dependencies ?? {}, {});
-  assert.equal(manifest.peerDependenciesMeta["@chenglou/pretext"].optional, true);
+  assert.deepEqual(manifest.peerDependencies ?? {}, {});
+  assert.deepEqual(manifest.optionalDependencies ?? {}, {});
+  assert.deepEqual(Object.keys(manifest.exports).sort(), [
+    ".",
+    "./fit",
+    "./package.json",
+    "./reveal",
+    "./wrap",
+  ]);
+  assert(!existsSync(join(cwd, "node_modules/@tonybonet/truncate/dist/compat.mjs")));
   assert(!existsSync(join(cwd, "node_modules/@chenglou/pretext")));
   const source = `
     import {createFit, createCut, createWrap} from "@tonybonet/truncate";
@@ -47,14 +49,7 @@ try {
     if (createCut(width)("hello",3) !== "he…" || fit(width)("abc",2) !== "a…") throw Error("Cut failed");
     if (wrap(width,{lineHeight:10}).height("abc def",3)!==20) throw Error("Wrap failed");
   `;
-  run(
-    source +
-      `
-    import "@tonybonet/truncate/reveal";
-    import assert from "node:assert/strict";
-    await assert.rejects(import("@tonybonet/truncate/compat"),{code:"ERR_MODULE_NOT_FOUND",message:/@chenglou\\/pretext/});
-  `,
-  );
+  run(source + '\nimport "@tonybonet/truncate/reveal";');
   writeFileSync(join(cwd, "consumer.ts"), source.replace("(s)", "(s: string)"));
   writeFileSync(
     join(cwd, "tsconfig.json"),
@@ -70,9 +65,6 @@ try {
     }),
   );
   execFileSync(resolve("node_modules/.bin/tsrs"), [], { cwd, stdio: "inherit" });
-  install(tarball, pack(realpathSync("node_modules/@chenglou/pretext")));
-  run(`import {createFit,truncateByWidth,createTruncator} from "@tonybonet/truncate/compat";
-  if (![createFit,truncateByWidth,createTruncator].every(f=>typeof f==="function")) throw Error("Compatibility exports missing");`);
 } finally {
   rmSync(cwd, { recursive: true, force: true });
 }

@@ -9,9 +9,6 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-REF = "52f0e43b9275095333888980c1a7b1cd18ee32c7"
-
-
 def bundle(entry, name=None):
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "bundle.mjs"
@@ -76,31 +73,14 @@ def gestures(page):
 def run():
     failed = False
     with tempfile.TemporaryDirectory(dir=".") as tmp:
-        baseline = Path(tmp)
-        if "BASE_SRC" in os.environ:
-            baseline = Path(os.environ["BASE_SRC"])
-        else:
-            for path in subprocess.check_output(
-                ["git", "ls-tree", "-r", "--name-only", REF, "src"], text=True
-            ).splitlines():
-                (baseline / Path(path).name).write_bytes(
-                    subprocess.check_output(["git", "show", f"{REF}:{path}"])
-                )
         cut = Path(tmp) / "cut.ts"
         cut.write_text('export {createCut} from "../dist/index.mjs"')
         full = Path(tmp) / "full.ts"
         full.write_text('export {createFit} from "../dist/index.mjs"')
         builds = {
-            "pretext": Path("node_modules/@chenglou/pretext/dist/layout.js"),
-            "wrap": Path("src/wrap.ts"),
-            "base": baseline / "index.ts",
-            "old": baseline / "fit.ts",
-            "index":Path("src/compat.ts"),
-            "root":Path("dist/index.mjs"),
-            **{
-                key: Path(f"src/{key}.ts")
-                for key in ("fit", "compat", "reveal")
-            },
+            "pretext": Path("benchmarks/node_modules/@chenglou/pretext/dist/layout.js"),
+            **{key: Path(f"dist/{key}.mjs") for key in ("fit", "wrap", "reveal")},
+            "root": Path("dist/index.mjs"),
         }
         scripts = [bundle(path, name).decode() for name, path in builds.items()]
         sizes = {
@@ -109,12 +89,10 @@ def run():
                 **builds,
                 "cut": cut,
                 "full": full,
-                "shipped": Path("dist/fit.mjs"),
-                "wrapped": Path("dist/wrap.mjs"),
             }.items()
         }
         print("Gzip bytes", sizes, flush=True)
-        if max(sizes["full"], sizes["shipped"]) >= 1000:
+        if max(sizes["full"], sizes["fit"]) >= 1000:
             raise SystemExit("Single-line size budget exceeded")
     with sync_playwright() as pw:
         for name in ("chromium", "firefox", "webkit"):
@@ -135,7 +113,6 @@ def run():
             if os.getenv("WRAP_ONLY"):
                 browser.close()
                 continue
-            # Keep the previous version and current build on equal cache footing.
             page.close()
             page = browser.new_page(has_touch=True)
             for script in scripts:
@@ -146,19 +123,7 @@ def run():
             print(name, browser.version, timing, json.dumps(result), flush=True)
             gestures(page)
             print(name, "disclosure passed", flush=True)
-            failed |= any(
-                v
-                for k, v in result["stats"].items()
-                if k
-                in {
-                    "compatErrors",
-                    "metricErrors",
-                    "cutErrors",
-                    "domErrors",
-                    "extraErrors",
-                    "preOverflow",
-                }
-            )
+            failed |= any(result["stats"][key] for key in ("cutErrors", "domErrors", "preOverflow"))
             browser.close()
     if failed:
         raise SystemExit(

@@ -8,7 +8,6 @@
     "grapheme",
     "javascript",
     "middle-ellipsis",
-    "pretext",
     "search-snippets",
     "string-truncation",
     "text",
@@ -49,10 +48,6 @@
       "types": "./dist/reveal.d.mts",
       "import": "./dist/reveal.mjs"
     },
-    "./compat": {
-      "types": "./dist/compat.d.mts",
-      "import": "./dist/compat.mjs"
-    },
     "./wrap": {
       "types": "./dist/wrap.d.mts",
       "import": "./dist/wrap.mjs"
@@ -74,22 +69,12 @@
     "test:package": "node tests/packed.mjs"
   },
   "devDependencies": {
-    "@chenglou/pretext": "^0.0.7",
     "@types/node": "^25.6.2",
     "bumpp": "^11.1.0",
-    "canvas": "^3.2.3",
     "rolldown": "1.4.0",
     "tsrs": "7.1.0-rc.4",
     "typescript": "^6.0.3",
     "vite-plus": "1.10.0"
-  },
-  "peerDependencies": {
-    "@chenglou/pretext": "^0.0.7"
-  },
-  "peerDependenciesMeta": {
-    "@chenglou/pretext": {
-      "optional": true
-    }
   },
   "packageManager": "pnpm@11.2.2"
 }
